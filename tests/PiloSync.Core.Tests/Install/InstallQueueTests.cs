@@ -93,6 +93,7 @@ public class InstallQueueTests
         var latin = new PalmAccount { Name = "Latin", Folder = "Latin" };
         var japanese = new PalmAccount { Name = "Japanese", Folder = "Japanese" };
         Directory.CreateDirectory(store.GetUserFolder(latin));
+        AccountEncoding.Write(store, japanese, PalmText.Encoding);
         File.WriteAllText(Path.Combine(store.GetUserFolder(latin), "PiloSync-Encoding.txt"), "palmlatin");
         byte[] bytes = Bytes(Sample()); Array.Fill(bytes, (byte)0xe9, 0, 31); bytes[31] = 0;
         string source = Path.Combine(folder.Path, "latin.pdb"); File.WriteAllBytes(source, bytes);

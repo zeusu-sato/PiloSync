@@ -18,6 +18,7 @@ public sealed partial class HotSyncSessionTests
         store.Data.Users.Add(new() { Id = 300, Name = "たっち", Folder = "A" });
         store.Data.Users.Add(new() { Id = 301, Name = "José", Folder = "B" });
         store.Save();
+        AccountEncoding.Write(store, store.Data.Users[0], PalmText.Encoding);
         Directory.CreateDirectory(Path.Combine(root, "B"));
         File.WriteAllText(Path.Combine(root, "B", "PiloSync-Encoding.txt"), "palmlatin");
         var registry = new FakePalmRegistry { DataPath = root, PcId = 123 };

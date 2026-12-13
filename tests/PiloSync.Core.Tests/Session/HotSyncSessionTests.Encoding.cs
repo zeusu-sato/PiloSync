@@ -41,13 +41,15 @@ public sealed partial class HotSyncSessionTests
     }
 
     [Fact]
-    public void ExistingAccountWithoutEncodingFileKeepsCp932()
+    public void ExistingAccountWithoutEncodingFileUsesSystemDefault()
     {
         var lines = new List<string>(); var device = new EncodingDevice(3, 300, "User"u8.ToArray());
         Assert.True(HotSyncSession.Run(new(device), Registry(), lines.Add, () => Assert.Fail("abort"), schedulePath: Path.Combine(root, "schedule.json")));
         Assert.False(File.Exists(Path.Combine(root, "User", "PiloSync-Encoding.txt")));
         Console.WriteLine(Assert.Single(lines, line => line.Contains("文字コード：")));
-        Assert.Contains(lines, line => line.Contains("使用=CP932（既存アカウント）"));
+        var store = new AccountStore(root);
+        string expected = AccountEncoding.Read(store, Assert.Single(store.Data.Users)) == PalmText.Encoding ? "CP932" : "PalmLatin";
+        Assert.Contains(lines, line => line.Contains($"使用={expected}（既存アカウント）"));
     }
     [Fact]
     public void NewLatinAccountPreservesNameAndWritesLatinUserInfo()
