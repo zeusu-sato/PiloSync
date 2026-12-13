@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SemaphoreTimeout" xml:space="preserve"><value>users.dat のセマフォを取得できませんでした。</value></data>
+  <data name="UsersChanged" xml:space="preserve"><value>users.dat が他の処理で更新されました。再読み込みしてください。</value></data>
+  <data name="InvalidUserFolder" xml:space="preserve"><value>不正なユーザーフォルダです。</value></data>
+  <data name="OutsideDataFolder" xml:space="preserve"><value>保存先の外は使えません。</value></data>
+  <data name="UserFolderLink" xml:space="preserve"><value>ユーザーフォルダにリンクは使えません。</value></data>
+  <data name="DataFolderLink" xml:space="preserve"><value>保存先にリンクは使えません。</value></data>
+  <data name="AccountNameRequired" xml:space="preserve"><value>アカウント名が必要です。</value></data>
+  <data name="UserFolderUnavailable" xml:space="preserve"><value>ユーザーフォルダ名を確保できません。</value></data>
+  <data name="DlpTooLarge" xml:space="preserve"><value>64K を超える DLP コマンドは未対応です</value></data>
+  <data name="InvalidFileName" xml:space="preserve"><value>不正なファイル名です。</value></data>
+  <data name="SupportedExtensions" xml:space="preserve"><value>対応する拡張子は .prc / .pdb / .pqa です。</value></data>
+  <data name="TempDeleteFailed" xml:space="preserve"><value>一時ファイルを削除できません: {0}</value></data>
+  <data name="NoMemoryNotice" xml:space="preserve"><value>空きメモリーが足りません：必要 約 {0:N0} KB / 空き {1:N0} KB。端末を初期化すると空きメモリーが増えます</value></data>
+  <data name="UsersUnknownClass" xml:space="preserve"><value>未知のクラス: {0}</value></data>
+  <data name="UsersUnknownTag" xml:space="preserve"><value>未知のクラスタグ: {0:X4}</value></data>
+  <data name="UsersTrailingData" xml:space="preserve"><value>users.dat の末尾に未知のデータがあります。</value></data>
+  <data name="UsersTruncated" xml:space="preserve"><value>users.dat が途中で切れています。</value></data>
+  <data name="UsersDuplicateMarker" xml:space="preserve"><value>CString の Unicode マーカーが重複しています。</value></data>
+  <data name="UsersTooManyRefs" xml:space="preserve"><value>クラス参照が多すぎます。</value></data>
+</root>

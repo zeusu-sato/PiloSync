@@ -17,7 +17,7 @@ public sealed class PalmFileRegistration(RegistryKey root)
     public void Register(string executable)
     {
         string command = $"\"{executable}\" \"%1\"";
-        using (var key = root.CreateSubKey(ProgId)) key.SetValue("FriendlyTypeName", "Palm のファイル");
+        using (var key = root.CreateSubKey(ProgId)) key.SetValue("FriendlyTypeName", Strings.Tray.PalmFileType);
         using (var key = root.CreateSubKey(ProgId + @"\DefaultIcon")) key.SetValue("", executable + ",0");
         using (var key = root.CreateSubKey(ProgId + @"\shell\open\command")) key.SetValue("", command);
         using (var key = root.CreateSubKey(@"Applications\PiloSync.exe")) key.SetValue("FriendlyAppName", "PiloSync");

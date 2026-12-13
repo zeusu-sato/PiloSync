@@ -12,14 +12,14 @@ public sealed class TrayStatusTests
     public void ReservationShowsWhileIdleOrPaused(bool paused, string state)
     {
         var status = new TrayStatus();
-        Assert.Equal($"PiloSync：{state}（次の HotSync でPrismを復元）", status.Snapshot(paused, "Prism").Text);
+        Assert.Equal($"PiloSync：{state} / 次の HotSync でPrismを復元", status.Snapshot(paused, "Prism").Text);
         Assert.Equal($"PiloSync：{state}", status.Snapshot(paused).Text);
     }
     [Fact]
     public void ReservationPreservesLiveProgressAndTextLimit()
     {
         var status = new TrayStatus(); using var session = status.Begin("Vx"); session.Report(new(SyncPhase.Backup, 1, 2, "Data"));
-        Assert.Equal("PiloSync：Vx バックアップ中 1/2 Data（次の HotSync でPrismを復元）", status.Snapshot(restoreAccount: "Prism").Text);
+        Assert.Equal("PiloSync：Vx バックアップ中 1/2 Data / 次の HotSync でPrismを復元", status.Snapshot(restoreAccount: "Prism").Text);
         Assert.Equal(TrayStatus.TextLimit, status.Snapshot(restoreAccount: new string('a', 200)).Text.Length);
     }
     [Fact]

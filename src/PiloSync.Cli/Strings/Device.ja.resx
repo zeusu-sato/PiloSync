@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="MenuRestore" xml:space="preserve"><value>端末を復元…</value></data>
+  <data name="MenuCancelRestore" xml:space="preserve"><value>端末の復元を取り消す：{0}</value></data>
+  <data name="RestoreCancelled" xml:space="preserve"><value>端末の復元予約を取り消しました</value></data>
+  <data name="RestoreTitle" xml:space="preserve"><value>端末を復元</value></data>
+  <data name="NoAccounts" xml:space="preserve"><value>復元できるアカウントがありません。</value></data>
+  <data name="FileCountZero" xml:space="preserve"><value>0 ファイル</value></data>
+  <data name="FileCountOne" xml:space="preserve"><value>1 ファイル</value></data>
+  <data name="FileCountMany" xml:space="preserve"><value>{0} ファイル</value></data>
+  <data name="FilesWithDate" xml:space="preserve"><value>{0} / 最終更新 {1}</value></data>
+  <data name="DateFormat" xml:space="preserve"><value>yyyy/MM/dd HH:mm</value></data>
+  <data name="BackupUnreadable" xml:space="preserve"><value>バックアップ情報を取得できません</value></data>
+  <data name="AccountItem" xml:space="preserve"><value>{0}：{1}</value></data>
+  <data name="Restore" xml:space="preserve"><value>復元する</value></data>
+  <data name="Confirm" xml:space="preserve"><value>次に HotSync した端末に{0}のバックアップを書き戻します。端末の中身は上書きされます。</value></data>
+  <data name="ReservedPaused" xml:space="preserve"><value>一時停止中です。再開すると次の HotSync で復元します</value></data>
+  <data name="Reserved" xml:space="preserve"><value>次の HotSync で{0}を復元します</value></data>
+</root>

@@ -26,7 +26,7 @@ public static class StartupCommand
     {
         using var gate = new Mutex(false, @"Local\PiloSync.StartupSettings");
         bool owned; try { owned = gate.WaitOne(0); } catch (AbandonedMutexException) { owned = true; }
-        if (!owned) throw new InvalidOperationException("自動起動設定の変更中です");
+        if (!owned) throw new InvalidOperationException(Strings.Tray.StartupBusy);
         try { action(); } finally { gate.ReleaseMutex(); }
     }
     public static bool IsRegistered(string? runValue, IEnumerable<string> executables) => StartupEnvironment.CommandExecutable(runValue) is string exe && executables.Any(path => string.Equals(exe, Environment.ExpandEnvironmentVariables(path), StringComparison.OrdinalIgnoreCase));
@@ -93,11 +93,11 @@ public sealed class StartupEnvironment : IStartupEnvironment
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     static string Folder => PiloSync.Core.AppFolder.Current;
     static string StatePath => Path.Combine(Folder, "startup-state.json");
-    public static string CurrentExecutable => Environment.ProcessPath ?? throw new InvalidOperationException("exe の場所が不明です");
+    public static string CurrentExecutable => Environment.ProcessPath ?? throw new InvalidOperationException(Strings.Tray.ExePathUnknown);
     public static string LauncherExecutable => Path.Combine(Path.GetDirectoryName(CurrentExecutable)!, "PiloSync.exe");
     public string Executable => File.Exists(LauncherExecutable) ? LauncherExecutable : CurrentExecutable;
     public bool StockRunning { get { var ps = Process.GetProcessesByName("HotSync"); foreach (var p in ps) p.Dispose(); return ps.Length > 0; } }
-    public List<StartupItem>? Load() => File.Exists(StatePath) ? JsonSerializer.Deserialize<List<StartupItem>>(File.ReadAllText(StatePath)) ?? throw new InvalidDataException("復元記録が空です") : null;
+    public List<StartupItem>? Load() => File.Exists(StatePath) ? JsonSerializer.Deserialize<List<StartupItem>>(File.ReadAllText(StatePath)) ?? throw new InvalidDataException(Strings.Tray.StartupStateEmpty) : null;
     public void Save(List<StartupItem> items) { Directory.CreateDirectory(Folder); File.WriteAllText(StatePath + ".tmp", JsonSerializer.Serialize(items, new JsonSerializerOptions { WriteIndented = true })); File.Move(StatePath + ".tmp", StatePath, false); }
     public void DeleteState() => File.Delete(StatePath);
     static RegistryKey User() => RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry32);
@@ -139,7 +139,7 @@ public sealed class StartupEnvironment : IStartupEnvironment
         using var root = User(); using var key = root.OpenSubKey(ApprovalKey(source));
         object? value = key?.GetValue(name);
         if (value is null) return new(source, name, "", -1);
-        if (value is not byte[] bytes) throw new InvalidDataException($"StartupApproved の値が REG_BINARY ではありません：{name}");
+        if (value is not byte[] bytes) throw new InvalidDataException(string.Format(Strings.Tray.ApprovedNotBinary, name));
         return new(source, name, Convert.ToBase64String(bytes), (int)RegistryValueKind.Binary);
     }
     public IEnumerable<ProtectedStartup> ProtectedItems()
@@ -166,7 +166,7 @@ public sealed class StartupEnvironment : IStartupEnvironment
     }
     static void Move(string from, string to)
     {
-        if (!File.Exists(from)) { if (File.Exists(to)) return; throw new FileNotFoundException("ショートカットがありません", from); }
+        if (!File.Exists(from)) { if (File.Exists(to)) return; throw new FileNotFoundException(Strings.Tray.ShortcutMissing, from); }
         Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Move(from, to, false);
     }
     public void Disable(StartupItem item) {

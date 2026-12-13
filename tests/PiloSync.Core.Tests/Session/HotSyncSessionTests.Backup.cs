@@ -23,7 +23,7 @@ public sealed partial class HotSyncSessionTests
             {
                 lines.Add(line);
                 if (line.Contains("インストール：成功")) System.IO.FileSystemAclExtensions.SetAccessControl(backup, denied);
-            }, () => Assert.Fail("abort"), completed: (ok, reason) => { success = ok; failure = reason; }, schedulePath: Path.Combine(root, "schedule.json")));
+            }, () => Assert.Fail("abort"), completed: (ok, reason, _) => { success = ok; failure = reason; }, schedulePath: Path.Combine(root, "schedule.json")));
         }
         finally { denied.RemoveAccessRuleSpecific(rule); System.IO.FileSystemAclExtensions.SetAccessControl(backup, denied); }
         Assert.Contains(lines, line => line.Contains("整理失敗：")); Assert.True(success); Assert.Equal("", failure);
@@ -72,7 +72,7 @@ public sealed partial class HotSyncSessionTests
     {
         var registry = Registry(); var device = new Device { TidyFailure = mixed ? "mixed" : "ok", BackupError = 10, Creator = creator };
         var lines = new List<string>(); bool? completed = null;
-        Assert.True(HotSyncSession.Run(new(device), registry, lines.Add, () => Assert.Fail("abort"), completed: (ok, _) => completed = ok, schedulePath: Path.Combine(root, "schedule.json")));
+        Assert.True(HotSyncSession.Run(new(device), registry, lines.Add, () => Assert.Fail("abort"), completed: (ok, _, _) => completed = ok, schedulePath: Path.Combine(root, "schedule.json")));
         Assert.Equal(failed == 0, completed);
         string message = System.Text.Encoding.ASCII.GetString(Assert.Single(device.Requests, r => r[0] == 0x2a).AsSpan(4)).TrimEnd('\0');
         Assert.Contains($"{failed} failed.\n", message);

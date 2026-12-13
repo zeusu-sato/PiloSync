@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="InvalidList" xml:space="preserve"><value>不正なインストール一覧です。</value></data>
+  <data name="ListTooLarge" xml:space="preserve"><value>インストール一覧が大きすぎます。</value></data>
+  <data name="ListNotReceived" xml:space="preserve"><value>常駐版が一覧を受け取れませんでした。</value></data>
+  <data name="SendToName" xml:space="preserve"><value>PiloSync で Palm にインストール</value></data>
+  <data name="SendToDescription" xml:space="preserve"><value>Palm にインストール</value></data>
+  <data name="SendToNoLauncher" xml:space="preserve"><value>同じフォルダに起動用の PiloSync.exe が見つかりません。</value></data>
+  <data name="SendToNoShell" xml:space="preserve"><value>WScript.Shell を利用できません。</value></data>
+  <data name="OldRunning" xml:space="preserve"><value>古い PalmSync が動いています。終了してください</value></data>
+  <data name="StepFailed" xml:space="preserve"><value>{0}に失敗しました：{1}</value></data>
+  <data name="StepSettings" xml:space="preserve"><value>設定の移行</value></data>
+  <data name="StepRestore" xml:space="preserve"><value>保存先の復元</value></data>
+  <data name="StepRename" xml:space="preserve"><value>名前変更の記録</value></data>
+  <data name="StepHistory" xml:space="preserve"><value>移行履歴のコピー</value></data>
+  <data name="StepAutostart" xml:space="preserve"><value>自動起動の移行</value></data>
+  <data name="HotSyncBusy" xml:space="preserve"><value>HotSync 中のため保存先を移動しませんでした</value></data>
+  <data name="MoveFailed" xml:space="preserve"><value>保存先の移行に失敗しました：{0}</value></data>
+</root>

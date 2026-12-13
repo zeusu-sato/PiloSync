@@ -15,7 +15,7 @@ public static class InstallQueue
             try
             {
                 if (string.IsNullOrWhiteSpace(item.FileName) || item.FileName.Contains("..") || item.FileName.IndexOfAny(['/', '\\']) >= 0 || item.FileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || Path.IsPathRooted(item.FileName))
-                    throw new ArgumentException("不正なファイル名です。");
+                    throw new ArgumentException(global::PiloSync.Core.Strings.CoreText.InvalidFileName);
                 string path = Path.Combine(store.GetInstallFolder(item.Account), item.FileName);
                 if (!File.Exists(path)) { results.Add(new(item, false, true)); continue; }
                 recycle(path);
@@ -49,7 +49,7 @@ public static class InstallQueue
     {
         try
         {
-            if (!new[] { ".prc", ".pdb", ".pqa" }.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)) return "対応する拡張子は .prc / .pdb / .pqa です。";
+            if (!new[] { ".prc", ".pdb", ".pqa" }.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)) return global::PiloSync.Core.Strings.CoreText.SupportedExtensions;
             using var input = File.OpenRead(path);
             DeviceInstaller.Validate(PalmDbFile.Read(input));
             return null;
@@ -83,7 +83,7 @@ public static class InstallQueue
             {
                 if (temporary is not null)
                     try { File.Delete(temporary); }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { results.Add(new(account, source, false, false, $"一時ファイルを削除できません: {ex.Message}")); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { results.Add(new(account, source, false, false, string.Format(global::PiloSync.Core.Strings.CoreText.TempDeleteFailed, ex.Message))); }
             }
         }
         return results;

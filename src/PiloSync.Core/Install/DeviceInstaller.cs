@@ -1,3 +1,4 @@
+using PiloSync.Core;
 using System.Diagnostics;
 
 namespace PiloSync.Protocol;
@@ -96,6 +97,6 @@ public static class DeviceInstaller
     internal static void Validate(PalmDbFile file)
     {
         if (PalmText.Encode(file.Name).Length is 0 or > 31) throw new InvalidDataException("Invalid DB name");
-        if (file.AppInfo.Length > 65525 || file.SortInfo.Length > 65525 || file.Records.Any(r => r.Data.Length > 65521) || file.Resources.Any(r => r.Data.Length > 65519)) throw new InvalidDataException("64K を超える DLP コマンドは未対応です");
+        if (file.AppInfo.Length > 65525 || file.SortInfo.Length > 65525 || file.Records.Any(r => r.Data.Length > 65521) || file.Resources.Any(r => r.Data.Length > 65519)) throw new InvalidDataException(global::PiloSync.Core.Strings.CoreText.DlpTooLarge);
     }
 }

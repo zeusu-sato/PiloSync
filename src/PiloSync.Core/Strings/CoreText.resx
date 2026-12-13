@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SemaphoreTimeout" xml:space="preserve"><value>Could not lock users.dat.</value></data>
+  <data name="UsersChanged" xml:space="preserve"><value>users.dat was changed by another process. Reload it.</value></data>
+  <data name="InvalidUserFolder" xml:space="preserve"><value>Invalid user folder.</value></data>
+  <data name="OutsideDataFolder" xml:space="preserve"><value>Paths outside the data folder are not allowed.</value></data>
+  <data name="UserFolderLink" xml:space="preserve"><value>A user folder can't be a link.</value></data>
+  <data name="DataFolderLink" xml:space="preserve"><value>The data folder can't be a link.</value></data>
+  <data name="AccountNameRequired" xml:space="preserve"><value>An account name is required.</value></data>
+  <data name="UserFolderUnavailable" xml:space="preserve"><value>Could not create a unique user folder name.</value></data>
+  <data name="DlpTooLarge" xml:space="preserve"><value>DLP commands over 64 KB are not supported.</value></data>
+  <data name="InvalidFileName" xml:space="preserve"><value>Invalid file name.</value></data>
+  <data name="SupportedExtensions" xml:space="preserve"><value>Supported extensions are .prc, .pdb and .pqa.</value></data>
+  <data name="TempDeleteFailed" xml:space="preserve"><value>Could not delete the temporary file: {0}</value></data>
+  <data name="NoMemoryNotice" xml:space="preserve"><value>Not enough free memory: {0:N0} KB needed, {1:N0} KB free. Erasing the device frees up space.</value></data>
+  <data name="UsersUnknownClass" xml:space="preserve"><value>Unknown class: {0}</value></data>
+  <data name="UsersUnknownTag" xml:space="preserve"><value>Unknown class tag: {0:X4}</value></data>
+  <data name="UsersTrailingData" xml:space="preserve"><value>users.dat has unknown data at the end.</value></data>
+  <data name="UsersTruncated" xml:space="preserve"><value>users.dat is truncated.</value></data>
+  <data name="UsersDuplicateMarker" xml:space="preserve"><value>Duplicate Unicode marker in a CString.</value></data>
+  <data name="UsersTooManyRefs" xml:space="preserve"><value>Too many class references.</value></data>
+</root>

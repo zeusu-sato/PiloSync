@@ -51,7 +51,7 @@ public sealed class UsersDat
             {
                 ushort schema = r.ReadUInt16();
                 string name = Encoding.ASCII.GetString(Take(r, r.ReadUInt16()));
-                if (name != expected) throw new InvalidDataException($"未知のクラス: {name}");
+                if (name != expected) throw new InvalidDataException(string.Format(global::PiloSync.Core.Strings.CoreText.UsersUnknownClass, name));
                 tag = new(name, schema, true, new object());
                 classes.Add(++seq, tag);
                 ++seq;
@@ -59,7 +59,7 @@ public sealed class UsersDat
             else
             {
                 if ((value & 0x8000) == 0 || !classes.TryGetValue(value & 0x7fff, out var reference) || reference.Name != expected)
-                    throw new InvalidDataException($"未知のクラスタグ: {value:X4}");
+                    throw new InvalidDataException(string.Format(global::PiloSync.Core.Strings.CoreText.UsersUnknownTag, value));
                 tag = reference with { Definition = false };
                 ++seq;
             }
@@ -87,12 +87,12 @@ public sealed class UsersDat
             }
             result.Users.Add(user);
         }
-        if (stream.Position != stream.Length) throw new InvalidDataException("users.dat の末尾に未知のデータがあります。");
+        if (stream.Position != stream.Length) throw new InvalidDataException(global::PiloSync.Core.Strings.CoreText.UsersTrailingData);
         return result;
     }
     private static byte[] Take(BinaryReader r, int n)
     {
-        if (n < 0 || n > r.BaseStream.Length - r.BaseStream.Position) throw new InvalidDataException("users.dat が途中で切れています。");
+        if (n < 0 || n > r.BaseStream.Length - r.BaseStream.Position) throw new InvalidDataException(global::PiloSync.Core.Strings.CoreText.UsersTruncated);
         return r.ReadBytes(n);
     }
     private static ArchiveString ReadString(BinaryReader r)
@@ -106,7 +106,7 @@ public sealed class UsersDat
             ushort w = r.ReadUInt16();
             if (w == 0xfffe)
             {
-                if (unicode) throw new InvalidDataException("CString の Unicode マーカーが重複しています。");
+                if (unicode) throw new InvalidDataException(global::PiloSync.Core.Strings.CoreText.UsersDuplicateMarker);
                 unicode = true;
                 return Length();
             }
@@ -153,7 +153,7 @@ public sealed class UsersDat
             }
             else
             {
-                if (id >= 0x7fff) throw new InvalidDataException("クラス参照が多すぎます。");
+                if (id >= 0x7fff) throw new InvalidDataException(global::PiloSync.Core.Strings.CoreText.UsersTooManyRefs);
                 w.Write((ushort)(0x8000 | id)); ++seq;
             }
         }

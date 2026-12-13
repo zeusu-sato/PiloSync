@@ -3,8 +3,10 @@
  * from the foreground app's SysHandleEvent when UI is safe; its queued cradle
  * key is handled by the next EvtGetEvent/SysHandleEvent like the physical key.
  * An alarm also wakes a powered-off device for this same sequence.
- * Always try outside the cradle: SysBatteryInfo pluggedIn is unreliable on
- * battery-powered devices such as Visor Deluxe and m100. */
+ * Start on alkaline devices regardless of pluggedIn, which is unreliable on
+ * devices such as Visor Deluxe and m100. Other devices start only when plugged
+ * in; if battery information is unavailable, start as before. When a
+ * rechargeable device is unplugged, request immediate power off instead. */
 #include <Pilot.h>
 #include <SysEvtMgr.h>
 #include "Schedule.h"
@@ -142,6 +144,8 @@ UInt32 PilotMain(UInt16 cmd, Ptr param, UInt16 flags)
 {
     Schedule s;
     UInt32 rom, after;
+    SysBatteryKind batteryKind;
+    Boolean pluggedIn;
     (void)flags;
     if (FtrGet(sysFtrCreator, sysFtrNumROMVersion, &rom) || rom < sysMakeROMVersion(3,1,0,sysROMStageRelease,0)) {
         if (cmd == sysAppLaunchCmdNormalLaunch) { FrmAlert(RomIncompatibleAlert); return sysErrRomIncompatible; }
@@ -157,7 +161,15 @@ UInt32 PilotMain(UInt16 cmd, Ptr param, UInt16 flags)
         if (((SysAlarmTriggeredParamType *)param)->alarmSeconds > after) after = ((SysAlarmTriggeredParamType *)param)->alarmSeconds;
         Reserve(&s, after); ((SysAlarmTriggeredParamType *)param)->purgeAlarm = false; break;
     case sysAppLaunchCmdDisplayAlarm:
-        EvtResetAutoOffTimer(); LoadSchedule(&s); if (s.enabled) StartSync(); break;
+        LoadSchedule(&s);
+        if (s.enabled) {
+            batteryKind = sysBatteryKindLast; pluggedIn = 0xFF;
+            SysBatteryInfo(false, NULL, NULL, NULL, &batteryKind, &pluggedIn, NULL);
+            if (batteryKind == sysBatteryKindAlkaline || batteryKind >= sysBatteryKindLast ||
+                pluggedIn != false) { EvtResetAutoOffTimer(); StartSync(); }
+            else EvtEnqueueKey(vchrAutoOff, 0, commandKeyMask);
+        } else EvtResetAutoOffTimer();
+        break;
     }
     return 0;
 }

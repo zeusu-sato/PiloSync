@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="InvalidList" xml:space="preserve"><value>Invalid install list.</value></data>
+  <data name="ListTooLarge" xml:space="preserve"><value>The install list is too large.</value></data>
+  <data name="ListNotReceived" xml:space="preserve"><value>The tray app could not receive the list.</value></data>
+  <data name="SendToName" xml:space="preserve"><value>PiloSync - Install to Palm</value></data>
+  <data name="SendToDescription" xml:space="preserve"><value>Install to Palm</value></data>
+  <data name="SendToNoLauncher" xml:space="preserve"><value>PiloSync.exe was not found in the same folder.</value></data>
+  <data name="SendToNoShell" xml:space="preserve"><value>WScript.Shell is not available.</value></data>
+  <data name="OldRunning" xml:space="preserve"><value>The old PalmSync is running. Close it first.</value></data>
+  <data name="StepFailed" xml:space="preserve"><value>{0} failed: {1}</value></data>
+  <data name="StepSettings" xml:space="preserve"><value>Importing settings</value></data>
+  <data name="StepRestore" xml:space="preserve"><value>Restoring the data folder</value></data>
+  <data name="StepRename" xml:space="preserve"><value>Recording the rename</value></data>
+  <data name="StepHistory" xml:space="preserve"><value>Copying migration history</value></data>
+  <data name="StepAutostart" xml:space="preserve"><value>Moving the startup setting</value></data>
+  <data name="HotSyncBusy" xml:space="preserve"><value>The data folder was not moved because a HotSync is in progress.</value></data>
+  <data name="MoveFailed" xml:space="preserve"><value>Couldn't move the data folder: {0}</value></data>
+</root>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Line" xml:space="preserve"><value>PiloSync：{0}</value></data>
+  <data name="Paused" xml:space="preserve"><value>一時停止中</value></data>
+  <data name="Idle" xml:space="preserve"><value>待ち受け中</value></data>
+  <data name="Multiple" xml:space="preserve"><value>{0} 台 HotSync 中 / {1}</value></data>
+  <data name="WithRestore" xml:space="preserve"><value>{0} / 次の HotSync で{1}を復元</value></data>
+  <data name="Starting" xml:space="preserve"><value>{0} 開始</value></data>
+  <data name="Syncing" xml:space="preserve"><value>{0} HotSync 中</value></data>
+  <data name="RestoreSingle" xml:space="preserve"><value>復元中</value></data>
+  <data name="RestoreMultiple" xml:space="preserve"><value>復元</value></data>
+  <data name="InstallSingle" xml:space="preserve"><value>インストール中</value></data>
+  <data name="InstallMultiple" xml:space="preserve"><value>インストール</value></data>
+  <data name="BackupSingle" xml:space="preserve"><value>バックアップ中</value></data>
+  <data name="BackupMultiple" xml:space="preserve"><value>保存</value></data>
+  <data name="CountOrdinal" xml:space="preserve"><value>{0} 件目</value></data>
+</root>

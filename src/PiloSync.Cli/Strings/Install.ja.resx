@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>端末にインストール</value></data>
+  <data name="NoAccounts" xml:space="preserve"><value>アカウントがありません。</value></data>
+  <data name="Accounts" xml:space="preserve"><value>アカウント</value></data>
+  <data name="AccountsTip" xml:space="preserve"><value>複数選択できます</value></data>
+  <data name="Files" xml:space="preserve"><value>ファイル</value></data>
+  <data name="FilesTip" xml:space="preserve"><value>ここにドラッグ＆ドロップできます</value></data>
+  <data name="Pending" xml:space="preserve"><value>インストール予定</value></data>
+  <data name="PendingTip" xml:space="preserve"><value>次の HotSync で入るものです</value></data>
+  <data name="AddFiles" xml:space="preserve"><value>追加…</value></data>
+  <data name="CancelPending" xml:space="preserve"><value>予約を取り消す</value></data>
+  <data name="InstallButton" xml:space="preserve"><value>インストール</value></data>
+  <data name="PendingItem" xml:space="preserve"><value>{0}：{1} {2:N0} バイト</value></data>
+  <data name="More" xml:space="preserve"><value>ほか {0} 件</value></data>
+  <data name="CancelConfirm" xml:space="preserve"><value>次のファイルの予約を取り消し、ごみ箱に移しますか？</value></data>
+  <data name="CancelTitle" xml:space="preserve"><value>予約の取り消し</value></data>
+  <data name="NotCancelled" xml:space="preserve"><value>取り消せないファイル</value></data>
+  <data name="NotAdded" xml:space="preserve"><value>追加できないファイル</value></data>
+  <data name="FileFilter" xml:space="preserve"><value>Palm ファイル|*.prc;*.pdb;*.pqa</value></data>
+  <data name="PickPrompt" xml:space="preserve"><value>アカウントとファイルを選んでください。</value></data>
+  <data name="Overwrite" xml:space="preserve"><value>{0} の {1} を上書きしますか？</value></data>
+  <data name="OverwriteTitle" xml:space="preserve"><value>上書きの確認</value></data>
+  <data name="Queued" xml:space="preserve"><value>{1} 件が次の HotSync で{0}に入ります</value></data>
+  <data name="Separator" xml:space="preserve"><value>、</value></data>
+  <data name="Remove" xml:space="preserve"><value>削除</value></data>
+  <data name="CancelItem" xml:space="preserve"><value>{0}：{1}</value></data>
+</root>

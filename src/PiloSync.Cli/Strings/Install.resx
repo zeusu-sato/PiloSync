@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Install to Device</value></data>
+  <data name="NoAccounts" xml:space="preserve"><value>No accounts.</value></data>
+  <data name="Accounts" xml:space="preserve"><value>Accounts</value></data>
+  <data name="AccountsTip" xml:space="preserve"><value>You can select more than one</value></data>
+  <data name="Files" xml:space="preserve"><value>Files</value></data>
+  <data name="FilesTip" xml:space="preserve"><value>Drag and drop files here</value></data>
+  <data name="Pending" xml:space="preserve"><value>Waiting to Install</value></data>
+  <data name="PendingTip" xml:space="preserve"><value>Installed on the next HotSync</value></data>
+  <data name="AddFiles" xml:space="preserve"><value>Add…</value></data>
+  <data name="CancelPending" xml:space="preserve"><value>Cancel Install</value></data>
+  <data name="InstallButton" xml:space="preserve"><value>Install</value></data>
+  <data name="PendingItem" xml:space="preserve"><value>{0}: {1} {2:N0} bytes</value></data>
+  <data name="More" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="CancelConfirm" xml:space="preserve"><value>Cancel these installs and move the files to the Recycle Bin?</value></data>
+  <data name="CancelTitle" xml:space="preserve"><value>Cancel Installs</value></data>
+  <data name="NotCancelled" xml:space="preserve"><value>Files Not Cancelled</value></data>
+  <data name="NotAdded" xml:space="preserve"><value>Files Not Added</value></data>
+  <data name="FileFilter" xml:space="preserve"><value>Palm Files|*.prc;*.pdb;*.pqa</value></data>
+  <data name="PickPrompt" xml:space="preserve"><value>Select an account and a file.</value></data>
+  <data name="Overwrite" xml:space="preserve"><value>Overwrite {1} for {0}?</value></data>
+  <data name="OverwriteTitle" xml:space="preserve"><value>Confirm Overwrite</value></data>
+  <data name="Queued" xml:space="preserve"><value>Will install on {0} at the next HotSync. Files: {1}</value></data>
+  <data name="Separator" xml:space="preserve"><value>, </value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="CancelItem" xml:space="preserve"><value>{0}: {1}</value></data>
+</root>

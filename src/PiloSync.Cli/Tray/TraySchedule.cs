@@ -1,4 +1,4 @@
-﻿using System.Windows.Forms;
+using System.Windows.Forms;
 using PiloSync.Core;
 
 namespace PiloSync.Cli;
@@ -18,15 +18,15 @@ public static partial class TrayHost
             var settings = HotSyncSchedule.LoadSettings(path);
             if (settings.Legacy) settings = HotSyncSchedule.Update(path, current => current.MigrateLegacy(accounts));
             DayOfWeek[] days = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
-            var form = new Form { Text = "HotSync の時刻", ClientSize = new(610, 236), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen };
+            var form = new Form { Text = Strings.Schedule.Title, ClientSize = new(610, 236), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen };
             var users = new CheckedListBox { Location = new(12, 12), Size = new(180, 170), CheckOnClick = true };
             var grid = new DataGridView { Location = new(202, 12), Size = new(396, 170), AllowUserToAddRows = false, AllowUserToDeleteRows = false, AllowUserToResizeColumns = false, AllowUserToResizeRows = false, RowHeadersVisible = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, ScrollBars = ScrollBars.Vertical, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill };
-            grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "時刻", ReadOnly = true, FillWeight = 150, SortMode = DataGridViewColumnSortMode.NotSortable });
-            foreach (string name in new[] { "月", "火", "水", "木", "金", "土", "日" })
+            grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = Strings.Schedule.Time, ReadOnly = true, FillWeight = 150, SortMode = DataGridViewColumnSortMode.NotSortable });
+            foreach (string name in Strings.Schedule.Weekdays.Split(','))
                 grid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = name, SortMode = DataGridViewColumnSortMode.NotSortable });
             var picker = new DateTimePicker { Location = new(202, 196), Size = new(96, 27), Format = DateTimePickerFormat.Custom, CustomFormat = "H:mm", ShowUpDown = true, Value = DateTime.Today };
-            var add = new Button { Text = "追加", Location = new(308, 194), Size = new(60, 30) };
-            var remove = new Button { Text = "削除", Location = new(378, 194), Size = new(60, 30), Enabled = false };
+            var add = new Button { Text = Strings.Schedule.Add, Location = new(308, 194), Size = new(60, 30) };
+            var remove = new Button { Text = Strings.Tray.Delete, Location = new(378, 194), Size = new(60, 30), Enabled = false };
             var tip = new ToolTip(); bool refreshing = false; bool tipped = false; int hoverIndex = -1;
             form.Controls.AddRange([users, grid, picker, add, remove]); form.AcceptButton = add;
             int? SelectedMinutes() => grid.SelectedRows.Count > 0 ? (int?)grid.SelectedRows[0].Tag : null;
@@ -60,7 +60,7 @@ public static partial class TrayHost
                 try { Reload(HotSyncSchedule.Update(path, current => change(current.MigrateLegacy(accounts))), selected); }
                 catch (Exception ex)
                 {
-                    Log(ex.ToString()); MessageBox.Show(form, ex.Message, "HotSync の時刻", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    Log(ex.ToString()); MessageBox.Show(form, ex.Message, Strings.Schedule.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     Reload(HotSyncSchedule.LoadSettings(path), selected);
                 }
             }
@@ -78,7 +78,7 @@ public static partial class TrayHost
                 int index = users.IndexFromPoint(e.Location);
                 if (index == hoverIndex) return;
                 hoverIndex = index; tip.Hide(users);
-                if (index >= 0 && users.GetItemCheckState(index) == CheckState.Indeterminate) tip.Show("次の HotSync で端末の設定に合わせます", users, e.X, e.Y + 20, 3000);
+                if (index >= 0 && users.GetItemCheckState(index) == CheckState.Indeterminate) tip.Show(Strings.Schedule.InheritTip, users, e.X, e.Y + 20, 3000);
             };
             users.MouseLeave += (_, _) => { hoverIndex = -1; tip.Hide(users); };
             grid.SelectionChanged += (_, _) => { if (!refreshing) remove.Enabled = grid.SelectedRows.Count > 0; };
@@ -103,7 +103,7 @@ public static partial class TrayHost
                     if (full)
                     {
                         var row = grid.Rows.Cast<DataGridViewRow>().FirstOrDefault(r => r.Tag is int rowMinutes && rowMinutes == minutes);
-                        if (row is not null) { var rect = grid.GetCellDisplayRectangle(column, row.Index, true); tip.Show("1 日 8 個まで", grid, rect.Left, rect.Bottom, 3000); }
+                        if (row is not null) { var rect = grid.GetCellDisplayRectangle(column, row.Index, true); tip.Show(Strings.Schedule.MaxTip, grid, rect.Left, rect.Bottom, 3000); }
                     }
                 }));
             };
@@ -124,13 +124,13 @@ public static partial class TrayHost
                 bool over = !add.Enabled && add.Bounds.Contains(e.Location);
                 if (over == tipped) return;
                 tipped = over;
-                if (over) tip.Show("1 日 8 個まで", form, add.Right, add.Bottom); else tip.Hide(form);
+                if (over) tip.Show(Strings.Schedule.MaxTip, form, add.Right, add.Bottom); else tip.Hide(form);
             };
             scheduleForm = form;
             form.FormClosed += (_, _) => { scheduleForm = null; tip.Dispose(); form.Dispose(); };
             form.Show(); Reload(settings);
         }
-        catch (Exception ex) { Log(ex.ToString()); Notify("HotSync の時刻", ex.Message); }
+        catch (Exception ex) { Log(ex.ToString()); Notify(Strings.Schedule.Title, ex.Message); }
     }
 }
 

@@ -14,14 +14,14 @@ public sealed partial class HotSyncSessionTests
         var registry = Registry(); string install = Path.Combine(root, "User", "Install"); Directory.CreateDirectory(install);
         for (int i = 0; i < skipped; i++)
             using (var output = File.Create(Path.Combine(install, $"{i}.pdb"))) new PalmDbFile { Name = $"Install{i}" }.Write(output);
-        var device = new Device { StorageLow = true }; var lines = new List<string>(); bool? completed = null; string? reason = null;
-        Assert.True(HotSyncSession.Run(new(device), registry, lines.Add, () => Assert.Fail("abort"), completed: (ok, message) => { completed = ok; reason = message; }, schedulePath: Path.Combine(root, "schedule.json")));
+        var device = new Device { StorageLow = true }; var lines = new List<string>(); bool? completed = null; string? reason = null; SyncOutcome? outcome = null;
+        Assert.True(HotSyncSession.Run(new(device), registry, lines.Add, () => Assert.Fail("abort"), completed: (ok, message, kind) => { completed = ok; reason = message; outcome = kind; }, schedulePath: Path.Combine(root, "schedule.json")));
         string expected = $"インストール：成功 0{(skipped > 0 ? $"、見送り {skipped}" : "")}、失敗 0";
         Assert.Contains(lines, line => line.Contains(expected));
         Assert.Contains(File.ReadAllLines(Path.Combine(root, "User", "HotSync.log")), line => line.Contains(expected));
         string message = System.Text.Encoding.ASCII.GetString(device.Requests.Last(r => r[0] == 0x2a).AsSpan(4)).TrimEnd('\0');
         Assert.Contains($"install 0 OK{(skipped > 0 ? $", {skipped} skipped (no space)" : "")}, 0 failed;", message);
-        Assert.True(completed); Assert.Equal("", reason); Assert.EndsWith("終了（正常）", lines[^1]);
+        Assert.True(completed); Assert.Equal("", reason); Assert.Equal(SyncOutcome.Success, outcome); Assert.EndsWith("終了（正常）", lines[^1]);
         Assert.Equal(new byte[] { 0, 0 }, device.Requests.Last(r => r[0] == 0x2f)[4..]);
     }
     [Theory]
@@ -62,7 +62,7 @@ public sealed partial class HotSyncSessionTests
         var progress = new List<SyncProgress>(); var lines = new List<string>(); bool? success = null;
         var status = new TrayStatus(); using var session = status.Begin("COM3"); var texts = new List<string>();
         Assert.True(HotSyncSession.Run(new(new Device { TidyFailure = "ok" }), registry, lines.Add, () => Assert.Fail("abort"),
-            userKnown: session.Rename, completed: (ok, _) => success = ok,
+            userKnown: session.Rename, completed: (ok, _, _) => success = ok,
             progress: p => { progress.Add(p); session.Report(p); texts.Add(status.Snapshot().Text); if (throws) throw new InvalidOperationException("progress"); }, schedulePath: Path.Combine(root, "schedule.json")));
         Assert.Equal(new[] { new SyncProgress(SyncPhase.Install, 1, 1, "good.pdb"), new(SyncPhase.Backup, 1, 1, "Data") }, progress);
         Assert.True(success); Assert.Contains(lines, l => l.Contains("終了（正常）"));
@@ -73,7 +73,7 @@ public sealed partial class HotSyncSessionTests
     {
         var registry = Registry(); string? user = null; bool? success = null; string? reason = null;
         Assert.True(HotSyncSession.Run(new(new Device()), registry, _ => { }, () => Assert.Fail("abort"),
-            userKnown: name => user = name, completed: (ok, message) => { success = ok; reason = message; }, schedulePath: Path.Combine(root, "schedule.json")));
+            userKnown: name => user = name, completed: (ok, message, _) => { success = ok; reason = message; }, schedulePath: Path.Combine(root, "schedule.json")));
         Assert.Equal("User", user); Assert.True(success); Assert.Equal("", reason);
     }
     [Fact]
@@ -81,7 +81,7 @@ public sealed partial class HotSyncSessionTests
     {
         bool? success = null; string? reason = null;
         Assert.False(HotSyncSession.Run(new(new Device { FailCommand = 0x12 }), Registry(), _ => { }, () => { },
-            completed: (ok, message) => { success = ok; reason = message; }, schedulePath: Path.Combine(root, "schedule.json")));
+            completed: (ok, message, _) => { success = ok; reason = message; }, schedulePath: Path.Combine(root, "schedule.json")));
         Assert.False(success); Assert.Equal("通信切断", reason);
     }
     [Theory]

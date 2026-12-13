@@ -8,6 +8,7 @@ public sealed record RestoreDatabase(PalmDbFile File, long Size, bool ReplaceRam
 }
 public sealed record DeviceRestorePlan(IReadOnlyList<RestoreDatabase> Databases, IReadOnlyList<RestoreIssue> Skipped, IReadOnlyList<RestoreIssue> Failed, long RequiredBytes, long? FreeBytes)
 {
+    public string? StopNotice => FreeBytes is { } free && RequiredBytes > free ? string.Format(global::PiloSync.Core.Strings.CoreText.NoMemoryNotice, (RequiredBytes + 1023) / 1024, free / 1024) : null;
     public string? StopReason => FreeBytes is { } free && RequiredBytes > free ? $"空きメモリーが足りません：必要 約 {(RequiredBytes + 1023) / 1024:N0} KB / 空き {free / 1024:N0} KB。端末を初期化すると空きメモリーが増えます" : null;
 }
 public sealed record DeviceRestoreResult(IReadOnlyList<string> Succeeded, IReadOnlyList<RestoreIssue> Skipped, IReadOnlyList<RestoreIssue> Failed, long WrittenBytes, bool ResetRequired, string? StopReason = null)

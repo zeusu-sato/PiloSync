@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="StartTitle" xml:space="preserve"><value>HotSync Started</value></data>
+  <data name="EndTitle" xml:space="preserve"><value>HotSync Finished</value></data>
+  <data name="Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Unnamed" xml:space="preserve"><value>Unnamed device</value></data>
+  <data name="Unregistered" xml:space="preserve"><value>This device has no name. To restore it, right-click the tray icon and choose Restore Device…</value></data>
+  <data name="Success" xml:space="preserve"><value>{0}: Succeeded</value></data>
+  <data name="Warning" xml:space="preserve"><value>{0}: Succeeded, but some items couldn't be written. {1}</value></data>
+  <data name="Failed" xml:space="preserve"><value>{0}: Failed. {1}</value></data>
+  <data name="RestoreSuccess" xml:space="preserve"><value>{0}: Restore succeeded</value></data>
+  <data name="RestoreWarning" xml:space="preserve"><value>{0}: Restore succeeded, but some items couldn't be written. {1}</value></data>
+  <data name="RestoreFailed" xml:space="preserve"><value>{0}: Restore failed. {1}</value></data>
+  <data name="ReasonCorePath" xml:space="preserve"><value>Pilot Desktop's Core\Path isn't set.</value></data>
+  <data name="ReasonUsersDat" xml:space="preserve"><value>users.dat not found: {0}</value></data>
+  <data name="ReasonNoAccount" xml:space="preserve"><value>The specified account doesn't exist.</value></data>
+  <data name="ReasonNoAssign" xml:space="preserve"><value>Account to assign not found: {0}</value></data>
+  <data name="ReasonPlan" xml:space="preserve"><value>The restore plan has errors.</value></data>
+  <data name="ReasonRestore" xml:space="preserve"><value>Some items failed to restore.</value></data>
+  <data name="ReasonInUse" xml:space="preserve"><value>System databases in use: {0}</value></data>
+  <data name="ReasonReset" xml:space="preserve"><value>Reset failed: {0}</value></data>
+  <data name="ReasonInstallBackup" xml:space="preserve"><value>Some installs or backups failed.</value></data>
+  <data name="ReasonDefault" xml:space="preserve"><value>The session couldn't be completed.</value></data>
+</root>

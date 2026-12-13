@@ -125,4 +125,15 @@ public class InstallQueueTests
         using (var locked = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.None)) { var result = Assert.Single(InstallQueue.Add(store, [account], [source], (_, _) => true)); Assert.False(result.Added); Assert.NotNull(result.Error); }
         Assert.Single(Directory.GetFiles(Path.GetDirectoryName(target)!)); Assert.Equal(new byte[] { 1 }, File.ReadAllBytes(target));
     }
+    [Fact]
+    public void CheckMessageIsEnglishInEnglishUi()
+    {
+        var previous = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+            Assert.Equal("Supported extensions are .prc, .pdb and .pqa.", InstallQueue.Check(@"C:\Example\app.txt"));
+        }
+        finally { System.Globalization.CultureInfo.CurrentUICulture = previous; }
+    }
 }

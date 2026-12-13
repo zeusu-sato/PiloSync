@@ -19,7 +19,7 @@ BEGIN
     BITMAP "icons/autosync_small_gray.bmp" BPP 4
     BITMAP "icons/autosync_small_color.bmp" BPP 8
 END
-VERSION ID 1 "0.1"
+VERSION ID 1 "0.3"
 #ifdef JAPANESE_LAUNCHER
 FORM ID MainForm AT (0 0 160 160) NOSAVEBEHIND NOFRAME
 BEGIN

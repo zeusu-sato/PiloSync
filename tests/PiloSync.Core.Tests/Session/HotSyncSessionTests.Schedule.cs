@@ -97,7 +97,7 @@ public sealed partial class HotSyncSessionTests
         HotSyncSchedule.SaveSettings(path, new(times.Select(t => new ScheduleTime(t, Enum.GetValues<DayOfWeek>())).ToArray(), [new("User", ScheduleDeviceState.On)]));
         return path;
     }
-    private bool RunWithSchedule(Device device, List<string> lines, IReadOnlyList<int> schedule, Action<bool, string>? completed = null) =>
+    private bool RunWithSchedule(Device device, List<string> lines, IReadOnlyList<int> schedule, Action<bool, string, SyncOutcome>? completed = null) =>
         HotSyncSession.Run(new(device), Registry(), lines.Add, () => Assert.Fail("abort"), completed: completed, schedulePath: SchedulePath(schedule));
     [Theory]
     [InlineData(0)] [InlineData(1)]
@@ -155,7 +155,7 @@ public sealed partial class HotSyncSessionTests
     public void ScheduleFailureDoesNotStopHotSync()
     {
         var device = new Device { Preference = StoredSchedule(1, [480]), PreferenceWriteError = 3, TidyFailure = "ok" }; var lines = new List<string>(); bool? completed = null;
-        Assert.True(RunWithSchedule(device, lines, Times, (ok, _) => completed = ok));
+        Assert.True(RunWithSchedule(device, lines, Times, (ok, _, _) => completed = ok));
         Assert.Contains(lines, l => l.EndsWith("HotSync の時刻の設定に失敗：DLP dlpErrMemory (0x0003)"));
         Assert.DoesNotContain(device.Requests, r => r[0] == 0x14);
         Assert.Contains(device.Requests, r => r[0] == 0x17); Assert.Equal(0x2f, device.Requests[^1][0]);

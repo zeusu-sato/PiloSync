@@ -1,4 +1,4 @@
-﻿
+
 namespace PiloSync.Core;
 
 public enum AccountResolutionKind { IdMatch, NameMatch, Created, Unregistered, Assigned }
@@ -29,7 +29,7 @@ public sealed class AccountStore
         using var semaphore = new Mutex(false, SemaphoreName);
         bool acquired;
         try { acquired = semaphore.WaitOne(timeout); } catch (AbandonedMutexException) { acquired = true; }
-        if (!acquired) throw new TimeoutException("users.dat のセマフォを取得できませんでした。");
+        if (!acquired) throw new TimeoutException(global::PiloSync.Core.Strings.CoreText.SemaphoreTimeout);
         string? temp = null;
         try
         {
@@ -37,7 +37,7 @@ public sealed class AccountStore
             string path = Path.Combine(DataFolder, "users.dat");
             byte[]? current = File.Exists(path) ? File.ReadAllBytes(path) : null;
             if ((current is null) != (loadedBytes is null) || (current is not null && !current.AsSpan().SequenceEqual(loadedBytes)))
-                throw new IOException("users.dat が他の処理で更新されました。再読み込みしてください。");
+                throw new IOException(global::PiloSync.Core.Strings.CoreText.UsersChanged);
             byte[] bytes = Data.Write();
             temp = Path.Combine(DataFolder, $".users-{Guid.NewGuid():N}.tmp");
             using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { file.Write(bytes); file.Flush(true); }
@@ -50,11 +50,11 @@ public sealed class AccountStore
     {
         string folder = account.Folder;
         if (string.IsNullOrWhiteSpace(folder) || folder is "." or ".." || folder.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || Path.IsPathRooted(folder) || folder.EndsWith('.') || folder.EndsWith(' ') || IsReserved(folder))
-            throw new InvalidDataException("不正なユーザーフォルダです。");
+            throw new InvalidDataException(global::PiloSync.Core.Strings.CoreText.InvalidUserFolder);
         string path = Path.GetFullPath(Path.Combine(DataFolder, folder));
-        if (!path.StartsWith(DataFolder.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("保存先の外は使えません。");
+        if (!path.StartsWith(DataFolder.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(global::PiloSync.Core.Strings.CoreText.OutsideDataFolder);
         for (var dir = new DirectoryInfo(path); dir is not null; dir = dir.Parent)
-            if (dir.Exists && dir.LinkTarget is not null) throw new InvalidDataException("ユーザーフォルダにリンクは使えません。");
+            if (dir.Exists && dir.LinkTarget is not null) throw new InvalidDataException(global::PiloSync.Core.Strings.CoreText.UserFolderLink);
         return path;
     }
     public string GetBackupFolder(PalmAccount account) => CreateChild(account, "Backup");
@@ -63,7 +63,7 @@ public sealed class AccountStore
     private string CreateChild(PalmAccount account, string child)
     {
         string path = Path.Combine(GetUserFolder(account), child);
-        if (Directory.Exists(path) && new DirectoryInfo(path).LinkTarget is not null) throw new InvalidDataException("保存先にリンクは使えません。");
+        if (Directory.Exists(path) && new DirectoryInfo(path).LinkTarget is not null) throw new InvalidDataException(global::PiloSync.Core.Strings.CoreText.DataFolderLink);
         Directory.CreateDirectory(path); return path;
     }
     public AccountResolution Resolve(string deviceName, uint deviceUserId)
@@ -78,7 +78,7 @@ public sealed class AccountStore
     }
     public AccountResolution Assign(string accountName)
     {
-        if (string.IsNullOrWhiteSpace(accountName)) throw new ArgumentException("アカウント名が必要です。", nameof(accountName));
+        if (string.IsNullOrWhiteSpace(accountName)) throw new ArgumentException(global::PiloSync.Core.Strings.CoreText.AccountNameRequired, nameof(accountName));
         var user = Data.Users.FirstOrDefault(u => u.Name == accountName) ?? Create(accountName);
         return new(AccountResolutionKind.Assigned, user, true);
     }
@@ -99,7 +99,7 @@ public sealed class AccountStore
         for (int suffix = 2; Data.Users.Any(u => string.Equals(u.Folder, folder, StringComparison.OrdinalIgnoreCase)) || Directory.Exists(Path.Combine(DataFolder, folder)) || File.Exists(Path.Combine(DataFolder, folder)); suffix++)
         {
             string digits = suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (digits.Length >= 6) throw new IOException("ユーザーフォルダ名を確保できません。");
+            if (digits.Length >= 6) throw new IOException(global::PiloSync.Core.Strings.CoreText.UserFolderUnavailable);
             folder = stem[..Math.Min(stem.Length, 6 - digits.Length)] + digits;
         }
         var user = new PalmAccount { Id = id, Name = name, Folder = folder, Flags = 1 };

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DevBuild" xml:space="preserve"><value>開発版</value></data>
+  <data name="Cancel" xml:space="preserve"><value>キャンセル</value></data>
+  <data name="Delete" xml:space="preserve"><value>削除</value></data>
+  <data name="CorePathMissing" xml:space="preserve"><value>Core\Path が設定されていません。</value></data>
+  <data name="InstallHandoffFailed" xml:space="preserve"><value>インストール一覧を渡せません</value></data>
+  <data name="AlreadyRunning" xml:space="preserve"><value>起動中です。通知領域のアイコンから操作できます。</value></data>
+  <data name="OldPalmSyncRunning" xml:space="preserve"><value>古い PalmSync が動いています。終了してから再開してください</value></data>
+  <data name="CantOpen" xml:space="preserve"><value>開けません</value></data>
+  <data name="MenuInstall" xml:space="preserve"><value>端末にインストール…</value></data>
+  <data name="MenuSchedule" xml:space="preserve"><value>HotSync の時刻…</value></data>
+  <data name="MenuSendTo" xml:space="preserve"><value>エクスプローラーの送るメニューに追加</value></data>
+  <data name="SendToTitle" xml:space="preserve"><value>送るに追加</value></data>
+  <data name="SendToFailed" xml:space="preserve"><value>送るに追加できません</value></data>
+  <data name="MenuAssocAdd" xml:space="preserve"><value>prc・pdb を開くアプリに PiloSync を追加</value></data>
+  <data name="MenuAssocRemove" xml:space="preserve"><value>prc・pdb を開くアプリから PiloSync の登録を外す</value></data>
+  <data name="ExeNotFound" xml:space="preserve"><value>同じフォルダに PiloSync.exe が見つかりません。</value></data>
+  <data name="RegistryOpenFailed" xml:space="preserve"><value>レジストリを開けません。</value></data>
+  <data name="AssocRegistered" xml:space="preserve"><value>登録しました。prc を右クリック → プログラムから開く → 別のプログラムを選択 で PiloSync を選び、常に使う を押してください。</value></data>
+  <data name="AssocRegisterFailed" xml:space="preserve"><value>登録できません</value></data>
+  <data name="AssocRemoved" xml:space="preserve"><value>開くアプリから PiloSync の登録を外しました。</value></data>
+  <data name="AssocRemoveFailed" xml:space="preserve"><value>登録を外せません</value></data>
+  <data name="MenuLog" xml:space="preserve"><value>ログを開く</value></data>
+  <data name="MenuDataFolder" xml:space="preserve"><value>保存先のフォルダを開く</value></data>
+  <data name="DataFolderTitle" xml:space="preserve"><value>保存先</value></data>
+  <data name="MenuStartup" xml:space="preserve"><value>サインイン時に自動で起動する</value></data>
+  <data name="MenuAutoUpdate" xml:space="preserve"><value>自動アップデート</value></data>
+  <data name="AutoUpdateTip" xml:space="preserve"><value>GitHub の Releases から新しい版を入れます</value></data>
+  <data name="MenuCheckUpdate" xml:space="preserve"><value>アップデートの確認</value></data>
+  <data name="UpToDate" xml:space="preserve"><value>最新版です</value></data>
+  <data name="UpdateCheckFailed" xml:space="preserve"><value>アップデートの確認に失敗しました</value></data>
+  <data name="StartupFailed" xml:space="preserve"><value>自動起動の設定に失敗しました：{0}</value></data>
+  <data name="StartupDisabled" xml:space="preserve"><value>サインイン時の自動起動を解除しました。純正 HotSync の自動起動に戻すには pilosync-cli.exe uninstall-startup を実行してください。</value></data>
+  <data name="StartupNotStopped" xml:space="preserve"><value>純正 HotSync の自動起動を止められませんでした。タスクマネージャーのスタートアップ アプリで無効にしてください。</value></data>
+  <data name="StartupEnabled" xml:space="preserve"><value>サインイン時の自動起動を登録しました</value></data>
+  <data name="MenuPause" xml:space="preserve"><value>一時停止</value></data>
+  <data name="MenuResume" xml:space="preserve"><value>再開</value></data>
+  <data name="MenuExit" xml:space="preserve"><value>終了</value></data>
+  <data name="Updated" xml:space="preserve"><value>PiloSync {0} に更新しました</value></data>
+  <data name="OriginalHotSyncRunning" xml:space="preserve"><value>純正 HotSync Manager が起動中です。ポートを取り合うので終了してください</value></data>
+  <data name="PalmFileType" xml:space="preserve"><value>Palm のファイル</value></data>
+  <data name="StartupBusy" xml:space="preserve"><value>自動起動設定の変更中です</value></data>
+  <data name="ExePathUnknown" xml:space="preserve"><value>exe の場所が不明です</value></data>
+  <data name="StartupStateEmpty" xml:space="preserve"><value>復元記録が空です</value></data>
+  <data name="ApprovedNotBinary" xml:space="preserve"><value>StartupApproved の値が REG_BINARY ではありません：{0}</value></data>
+  <data name="ShortcutMissing" xml:space="preserve"><value>ショートカットがありません</value></data>
+</root>

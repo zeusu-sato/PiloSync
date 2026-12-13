@@ -27,9 +27,9 @@ public sealed partial class HotSyncSessionTests
     {
         var registry = Registry(); byte[] before = File.ReadAllBytes(Path.Combine(root, "users.dat"));
         var device = new Device(false); var lines = new List<string>();
-        string? reason = null;
-        Assert.False(HotSyncSession.Run(new(device), registry, lines.Add, () => Assert.Fail("abort"), completed: (ok, message) => { Assert.False(ok); reason = message; }, schedulePath: Path.Combine(root, "schedule.json")));
-        Assert.Equal(HotSyncSession.UnregisteredDeviceMessage, reason);
+        string? reason = null; SyncOutcome? outcome = null;
+        Assert.False(HotSyncSession.Run(new(device), registry, lines.Add, () => Assert.Fail("abort"), completed: (ok, message, kind) => { Assert.False(ok); reason = message; outcome = kind; }, schedulePath: Path.Combine(root, "schedule.json")));
+        Assert.Equal(HotSyncSession.UnregisteredDeviceMessage, reason); Assert.Equal(SyncOutcome.UnregisteredDevice, outcome);
         Assert.Contains(lines, l => l.EndsWith(HotSyncSession.UnregisteredDeviceMessage));
         Assert.DoesNotContain(device.Requests, r => r[0] is 0x11 or 0x2e);
         Assert.Equal(0x2f, device.Requests[^1][0]); Assert.Equal(before, File.ReadAllBytes(Path.Combine(root, "users.dat")));

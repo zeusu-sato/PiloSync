@@ -32,17 +32,15 @@ static async Task ListenAll(Action<string> log, CancellationToken token, int bau
     void Session(PalmConnection connection, string name)
     {
         PiloSync.Cli.TrayHost.TryClaimRestore(out var restore);
-        PiloSync.Cli.TrayHost.Notify("HotSync 開始", name);
+        PiloSync.Cli.TrayHost.Notify(PiloSync.Cli.Strings.Notify.StartTitle, name);
         log($"[{name}] 接続 ({connection.Protocol}{(connection.BaudRate > 0 ? $", {connection.BaudRate}bps" : "")})");
-        string user = "不明";
+        string user = PiloSync.Cli.Strings.Notify.Unknown;
         var session = PiloSync.Cli.TrayHost.BeginSession(name);
         try
         {
             PiloSync.Cli.HotSyncSession.Run(connection.Dlp, new PiloSync.Cli.PalmRegistry(), log, connection.TryAbort,
-                userKnown: name => { user = name.Length == 0 ? "名前のない端末" : name; session.Rename(user); },
-                completed: (ok, reason) => PiloSync.Cli.TrayHost.Notify("HotSync 終了", reason == PiloSync.Cli.HotSyncSession.UnregisteredDeviceMessage
-                    ? "名前のない端末です。右クリックの『端末を復元…』から戻せます"
-                    : $"{user}：{(restore is null ? "" : "復元 ")}{(ok ? reason.Length == 0 ? "成功" : "成功（一部書けず） " + reason : "失敗 " + reason)}"), progress: session.Report, restore: restore, connection: name);
+                userKnown: name => { user = name.Length == 0 ? PiloSync.Cli.Strings.Notify.Unnamed : name; session.Rename(user); },
+                completed: (_, reason, outcome) => PiloSync.Cli.TrayHost.Notify(PiloSync.Cli.Strings.Notify.EndTitle, PiloSync.Cli.SyncNotice.Body(user, restore is not null, outcome, reason)), progress: session.Report, restore: restore, connection: name);
         }
         finally { session.Dispose(); }
     }
@@ -74,7 +72,7 @@ static int Restore(string[] args)
             {
                 Log($"[{name}] 接続 ({connection.Protocol})");
                 PiloSync.Cli.HotSyncSession.Run(connection.Dlp, registry, Log, connection.TryAbort,
-                    completed: (ok, _) => exitCode = ok ? 0 : 1, restore: new(options.AccountName, options.DryRun), connection: name);
+                    completed: (ok, _, _) => exitCode = ok ? 0 : 1, restore: new(options.AccountName, options.DryRun), connection: name);
             }
             finally { stop.Cancel(); }
         }

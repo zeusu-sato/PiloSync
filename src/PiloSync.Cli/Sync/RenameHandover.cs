@@ -23,13 +23,13 @@ public interface IHandoverEnvironment
 public sealed record HandoverResult(List<string> Actions, List<string> Warnings, bool OldRunning);
 public static class RenameHandover
 {
-    public const string OldRunningMessage = "古い PalmSync が動いています。終了してください";
+    public static string OldRunningMessage => Strings.Setup.OldRunning;
     public static HandoverResult Run(IHandoverEnvironment env)
     {
         var result = new HandoverResult([], [], env.OldRunning);
         if (result.OldRunning) { result.Warnings.Add(OldRunningMessage); return result; }
-        void Try(string name, Action action) { try { action(); } catch (Exception ex) { result.Warnings.Add($"{name}に失敗しました：{ex.Message}"); } }
-        Try("設定の引き継ぎ", () => { if (env.CopySettings()) result.Actions.Add("旧設定から PcId・Migration の不足分を引き継ぎました"); });
+        void Try(string name, Action action) { try { action(); } catch (Exception ex) { result.Warnings.Add(string.Format(Strings.Setup.StepFailed, name, ex.Message)); } }
+        Try(Strings.Setup.StepSettings, () => { if (env.CopySettings()) result.Actions.Add("旧設定から PcId・Migration の不足分を引き継ぎました"); });
         string old = Path.Combine(env.LocalAppData, "PalmSync"), next = Path.Combine(env.LocalAppData, "PiloSync");
         bool moved = false;
         IDisposable? gate = null;
@@ -37,7 +37,7 @@ public static class RenameHandover
         {
             if (Directory.Exists(old) && !Directory.Exists(next))
             {
-                if (env.StockRunning || (gate = env.LockUsers()) is null) result.Warnings.Add("HotSync 中のため保存先を移動しませんでした");
+                if (env.StockRunning || (gate = env.LockUsers()) is null) result.Warnings.Add(Strings.Setup.HotSyncBusy);
                 else { env.Move(old, next); moved = true; result.Actions.Add($"保存先を移動：{old} → {next}"); }
             }
             else if (Directory.Exists(old) && Directory.Exists(next)) result.Actions.Add("旧保存先と新保存先が両方あるため移動しませんでした");
@@ -49,13 +49,13 @@ public static class RenameHandover
                     try { env.CorePath = updated; }
                     catch
                     {
-                        if (moved) Try("保存先の復元", () => { env.Move(next, old); result.Actions.Add("保存先を元に戻しました"); });
+                        if (moved) Try(Strings.Setup.StepRestore, () => { env.Move(next, old); result.Actions.Add("保存先を元に戻しました"); });
                         throw;
                     }
                     result.Actions.Add($"Core\\Path を変更：{previous} → {updated}");
                 }
-                if (moved || updated != previous) Try("名前変更の記録", () => env.RecordRename(previous, updated));
-                Try("移行履歴の引き継ぎ", () =>
+                if (moved || updated != previous) Try(Strings.Setup.StepRename, () => env.RecordRename(previous, updated));
+                Try(Strings.Setup.StepHistory, () =>
                 {
                     MigrationRecord Update(MigrationRecord record) => record with { PreviousPath = ReplacePath(record.PreviousPath, old, next)!, NewPath = ReplacePath(record.NewPath, old, next)! };
                     if (env.Migration is {} record) { var changed = Update(record); if (changed != record) { env.Migration = changed; result.Actions.Add("Migration の保存先を更新しました"); } }
@@ -69,9 +69,9 @@ public static class RenameHandover
                 });
             }
         }
-        catch (Exception ex) { result.Warnings.Add($"保存先の引き継ぎに失敗しました：{ex.Message}"); }
+        catch (Exception ex) { result.Warnings.Add(string.Format(Strings.Setup.MoveFailed, ex.Message)); }
         finally { gate?.Dispose(); }
-        Try("自動起動の引き継ぎ", () => { if (env.OldRun is not null) { env.SetRun($"\"{env.Executable}\" tray"); env.DeleteOldRun(); result.Actions.Add("自動起動を PalmSync から PiloSync に変更"); } });
+        Try(Strings.Setup.StepAutostart, () => { if (env.OldRun is not null) { env.SetRun($"\"{env.Executable}\" tray"); env.DeleteOldRun(); result.Actions.Add("自動起動を PalmSync から PiloSync に変更"); } });
         return result;
     }
     public static bool CopyMissingSettings(IPalmRegistry source, IPalmRegistry target)

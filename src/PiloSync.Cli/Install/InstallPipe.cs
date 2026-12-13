@@ -12,9 +12,9 @@ public static class InstallPipe
     public static string Name => $"PiloSync.Install.{WindowsIdentity.GetCurrent().User!.Value}.{Process.GetCurrentProcess().SessionId}";
     public static byte[] Encode(IReadOnlyList<string> paths)
     {
-        if (paths.Count is < 1 or > MaxFiles || paths.Any(p => string.IsNullOrWhiteSpace(p) || p.Length > 32767 || p.IndexOfAny(['\r', '\n', '\0']) >= 0 || !Path.IsPathFullyQualified(p))) throw new InvalidDataException("不正なインストール一覧です。");
+        if (paths.Count is < 1 or > MaxFiles || paths.Any(p => string.IsNullOrWhiteSpace(p) || p.Length > 32767 || p.IndexOfAny(['\r', '\n', '\0']) >= 0 || !Path.IsPathFullyQualified(p))) throw new InvalidDataException(Strings.Setup.InvalidList);
         byte[] bytes = new UTF8Encoding(false, true).GetBytes(paths.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\n" + string.Join("\n", paths) + "\n");
-        if (bytes.Length > MaxBytes) throw new InvalidDataException("インストール一覧が大きすぎます。");
+        if (bytes.Length > MaxBytes) throw new InvalidDataException(Strings.Setup.ListTooLarge);
         return bytes;
     }
     public static string[] Decode(byte[] bytes)
@@ -39,7 +39,7 @@ public static class InstallPipe
                 await pipe.ConnectAsync(500, timeout.Token);
                 await pipe.WriteAsync(bytes, timeout.Token); await pipe.FlushAsync(timeout.Token);
                 byte[] ack = new byte[1];
-                if (await pipe.ReadAsync(ack, timeout.Token) != 1 || ack[0] != 1) throw new IOException("常駐版が一覧を受け取れませんでした。");
+                if (await pipe.ReadAsync(ack, timeout.Token) != 1 || ack[0] != 1) throw new IOException(Strings.Setup.ListNotReceived);
                 return;
             }
             catch (TimeoutException) { await Task.Delay(100, timeout.Token); }
