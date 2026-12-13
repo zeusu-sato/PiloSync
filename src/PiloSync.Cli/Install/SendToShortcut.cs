@@ -11,28 +11,61 @@ public static class SendToShortcut
     {
         var (target, shortcut) = Paths(executableFolder, sendToFolder);
         if (!File.Exists(target)) throw new FileNotFoundException(Strings.Setup.SendToNoLauncher, target);
-        object? shell = null, link = null;
+        foreach (string name in new[] { "PiloSync（Palm にインストール）", "PiloSync で Palm にインストール", "PiloSync - Install to Palm" })
+        {
+            string old = Path.Combine(Path.GetDirectoryName(shortcut)!, name + ".lnk");
+            if (!File.Exists(old)) continue;
+            if (string.Equals(Path.GetFullPath(ReadTarget(old)), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase)) File.Delete(old);
+            else if (string.Equals(old, shortcut, StringComparison.OrdinalIgnoreCase)) throw new IOException("The shortcut already exists and points to another application.");
+        }
+        Write(shortcut, target, Path.GetDirectoryName(target)!, target + ",0", Strings.Setup.SendToDescription);
+        return shortcut;
+    }
+    // WScript.Shell は ANSI 経由で日本語名を保存・読込できないため、Unicode の IShellLinkW を使う。
+    public static string ReadTarget(string path)
+    {
+        var link = (IShellLinkW)new ShellLinkObject();
+        try { ((IPersistFile)link).Load(path, 0); var text = new System.Text.StringBuilder(1024); link.GetPath(text, text.Capacity, IntPtr.Zero, 0); return text.ToString(); }
+        finally { Marshal.FinalReleaseComObject(link); }
+    }
+    public static void Write(string path, string target, string workingDirectory, string iconLocation, string description)
+    {
+        var link = (IShellLinkW)new ShellLinkObject();
         try
         {
-            shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException(Strings.Setup.SendToNoShell));
-            dynamic automation = shell!;
-            foreach (string name in new[] { "PiloSync（Palm にインストール）", "PiloSync で Palm にインストール", "PiloSync - Install to Palm" })
-            {
-                string old = Path.Combine(Path.GetDirectoryName(shortcut)!, name + ".lnk");
-                if (!File.Exists(old)) continue;
-                object existing = automation.CreateShortcut(old);
-                try
-                {
-                    string destination = ((dynamic)existing).TargetPath;
-                    if (string.Equals(Path.GetFullPath(destination), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase)) File.Delete(old);
-                    else if (string.Equals(old, shortcut, StringComparison.OrdinalIgnoreCase)) throw new IOException("The shortcut already exists and points to another application.");
-                }
-                finally { Marshal.FinalReleaseComObject(existing); }
-            }
-            link = automation.CreateShortcut(shortcut); dynamic item = link;
-            item.TargetPath = target; item.WorkingDirectory = Path.GetDirectoryName(target); item.IconLocation = target + ",0"; item.Description = Strings.Setup.SendToDescription; item.Save();
-            return shortcut;
+            link.SetPath(target); link.SetWorkingDirectory(workingDirectory); link.SetDescription(description);
+            int comma = iconLocation.LastIndexOf(','); link.SetIconLocation(iconLocation[..comma], int.Parse(iconLocation[(comma + 1)..]));
+            ((IPersistFile)link).Save(path, true);
         }
-        finally { if (link is not null) Marshal.FinalReleaseComObject(link); if (shell is not null) Marshal.FinalReleaseComObject(shell); }
+        finally { Marshal.FinalReleaseComObject(link); }
+    }
+    [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class ShellLinkObject { }
+    [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellLinkW
+    {
+        void GetPath([MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder file, int max, IntPtr data, int flags);
+        void GetIDList(out IntPtr list); void SetIDList(IntPtr list);
+        void GetDescription([MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder text, int max);
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string text);
+        void GetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder text, int max);
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string text);
+        void GetArguments([MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder text, int max);
+        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string text);
+        void GetHotkey(out short key); void SetHotkey(short key);
+        void GetShowCmd(out int show); void SetShowCmd(int show);
+        void GetIconLocation([MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder text, int max, out int index);
+        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string text, int index);
+        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string text, int reserved);
+        void Resolve(IntPtr window, int flags);
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string text);
+    }
+    [ComImport, Guid("0000010B-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPersistFile
+    {
+        void GetClassID(out Guid id); [PreserveSig] int IsDirty();
+        void Load([MarshalAs(UnmanagedType.LPWStr)] string path, int mode);
+        void Save([MarshalAs(UnmanagedType.LPWStr)] string path, [MarshalAs(UnmanagedType.Bool)] bool remember);
+        void SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string path);
+        void GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string path);
     }
 }

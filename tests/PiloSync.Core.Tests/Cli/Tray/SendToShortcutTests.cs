@@ -1,4 +1,4 @@
-using PiloSync.Cli;
+﻿using PiloSync.Cli;
 using Xunit;
 
 namespace PiloSync.Core.Tests;
@@ -19,16 +19,11 @@ public sealed class SendToShortcutTests : IDisposable
 
     private string Link(string name, string target)
     {
-        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
         string path = Path.Combine(SendTo, name + ".lnk");
-        dynamic link = shell.CreateShortcut(path); link.TargetPath = target; link.Save();
+        SendToShortcut.Write(path, target, Bin, target + ",0", "");
         return path;
     }
-    private string Target(string path)
-    {
-        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
-        return ((dynamic)shell.CreateShortcut(path)).TargetPath;
-    }
+    private static string Target(string path) => SendToShortcut.ReadTarget(path);
 
     [Fact]
     public void RemovesOldAndOtherLanguageShortcutsToPiloSync()
@@ -54,5 +49,12 @@ public sealed class SendToShortcutTests : IDisposable
         Link(Path.GetFileNameWithoutExtension(current), Other);
         Assert.Throws<IOException>(() => SendToShortcut.Create(Bin, SendTo));
         Assert.Equal(Other, Target(current), ignoreCase: true);
+    }
+    [Fact]
+    public void SavesAndReadsNamesOutsideTheAnsiCodePage()
+    {
+        string path = Link("PiloSync ภาษาไทย Ωψ", Own);
+        Assert.True(File.Exists(path));
+        Assert.Equal(Own, Target(path), ignoreCase: true);
     }
 }
