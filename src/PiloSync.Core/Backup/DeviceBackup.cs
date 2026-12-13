@@ -30,7 +30,7 @@ public static class DeviceBackup
             string path = Path.Combine(backupDir, name); string? temporary = null; bool deviceOperation = false;
             try
             {
-                if (Unchanged(path, db, out var previous)) { skipped.Add(db.Name); confirmed[db.Name] = path; log($"変化なし {db.Name}"); continue; }
+                if (Unchanged(path, db, out var previous, dlp.TextEncoding)) { skipped.Add(db.Name); confirmed[db.Name] = path; log($"変化なし {db.Name}"); continue; }
                 var file = new PalmDbFile { Name = db.Name, Type = db.Type, Creator = db.Creator, Attributes = (ushort)(db.Attributes & ~0x8000), Version = db.Version, ModificationNumber = db.ModificationNumber, Created = db.Created, Modified = db.Modified, BackupDate = db.BackupDate };
                 deviceOperation = true;
                 byte handle = dlp.OpenDB(db.Name);
@@ -51,7 +51,7 @@ public static class DeviceBackup
                 }
                 deviceOperation = false;
                 temporary = Path.Combine(backupDir, "." + Guid.NewGuid().ToString("N") + ".tmp");
-                using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { file.Write(output); output.Flush(true); }
+                using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { file.Write(output, dlp.TextEncoding); output.Flush(true); }
                 if (File.Exists(path)) File.Replace(temporary, path, null); else File.Move(temporary, path);
                 temporary = null; saved.Add(db.Name); confirmed[db.Name] = path; log($"保存 {db.Name} ({new FileInfo(path).Length:N0} バイト, {timer.Elapsed.TotalSeconds:F1} 秒) / {Difference(previous, db)}");
             }
@@ -66,13 +66,13 @@ public static class DeviceBackup
     private static string Difference(PalmDbFile? previous, PalmDatabase db) =>
         $"修正番号 {(previous is null ? "前回なし" : previous.ModificationNumber)}→{db.ModificationNumber} / 変更日時 {(previous is null ? "前回なし" : Format(previous.Modified))}→{Format(db.Modified)}";
     private static string Format(DateTime? time) => time?.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) ?? "日時なし";
-    private static bool Unchanged(string path, PalmDatabase db, out PalmDbFile? previous)
+    private static bool Unchanged(string path, PalmDatabase db, out PalmDbFile? previous, System.Text.Encoding? encoding = null)
     {
         previous = null;
         if (!File.Exists(path)) return false;
         try
         {
-            using var input = File.OpenRead(path); var file = previous = PalmDbFile.Read(input);
+            using var input = File.OpenRead(path); var file = previous = PalmDbFile.Read(input, encoding);
             return file.Name == db.Name && file.Type == db.Type && file.Creator == db.Creator && file.IsResource == ((db.Attributes & 1) != 0) && file.ModificationNumber == db.ModificationNumber && file.Modified == db.Modified && file.Version == db.Version;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException) { return false; }

@@ -30,7 +30,7 @@ public sealed class UsersDat
     static UsersDat()
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        Cp932 = Encoding.GetEncoding(932, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+        Cp932 = Encoding.GetEncoding(932, EncoderFallback.ExceptionFallback, new DecoderReplacementFallback("\uFFFD"));
     }
     public List<PalmAccount> Users { get; } = [];
     public ushort UserSchema { get; set; } = 1;
@@ -123,10 +123,18 @@ public sealed class UsersDat
     private static void WriteString(BinaryWriter w, string value, ArchiveString? original)
     {
         if (original?.Value == value) { w.Write(original.Raw); return; }
-        byte[] data = Cp932.GetBytes(value);
-        if (data.Length < 255) w.Write((byte)data.Length);
-        else if (data.Length < 0xfffe) { w.Write((byte)255); w.Write((ushort)data.Length); }
-        else { w.Write((byte)255); w.Write((ushort)0xffff); w.Write((uint)data.Length); }
+        byte[] data;
+        int length;
+        try { data = Cp932.GetBytes(value); length = data.Length; }
+        catch (EncoderFallbackException)
+        {
+            data = Encoding.Unicode.GetBytes(value);
+            length = data.Length / 2;
+            w.Write((byte)255); w.Write((ushort)0xfffe);
+        }
+        if (length < 255) w.Write((byte)length);
+        else if (length < 0xfffe) { w.Write((byte)255); w.Write((ushort)length); }
+        else { w.Write((byte)255); w.Write((ushort)0xffff); w.Write((uint)length); }
         w.Write(data);
     }
     public byte[] Write()

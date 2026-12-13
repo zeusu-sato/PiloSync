@@ -49,7 +49,13 @@ public static class HotSyncSession
         {
             Log("HotSync 開始");
             var sys = dlp.ReadSysInfo();
+            uint? feature = dlp.ReadFeature("psys", 11);
+            dlp.TextEncoding = PalmText.PalmLatin;
             var user = dlp.ReadUserInfo();
+            byte[] nameBytes = PalmText.Encode(user.Name, PalmText.PalmLatin);
+            dlp.TextEncoding = PalmText.Encoding;
+            var detection = DeviceEncoding.Detect(dlp, feature, nameBytes);
+            user = user with { Name = PalmText.Decode(nameBytes, PalmText.Encoding) };
             if (user.Name.Length != 0) deviceName = user.Name;
             userKnown?.Invoke(user.Name);
             Log($"端末名：{user.Name} / ID={user.UserId} / Palm OS {sys.OsVersion}");
@@ -67,7 +73,7 @@ public static class HotSyncSession
                 resolution = new(AccountResolutionKind.Assigned, target, false);
                 if (user.Name.Length != 0 && user.Name != target.Name) Log($"端末の名前 {user.Name} をアカウント {target.Name} で上書きします");
             }
-            else resolution = store.Resolve(user.Name, user.UserId);
+            else resolution = store.Resolve(nameBytes, user.UserId, detection.Detected);
             if (resolution.Kind == AccountResolutionKind.Unregistered)
             {
                 if (assign is null) { unregistered = true; Stop(UnregisteredDeviceMessage); return false; }
@@ -75,6 +81,8 @@ public static class HotSyncSession
                 resolution = store.Assign(assign);
             }
             var account = resolution.Account!;
+            dlp.TextEncoding = AccountEncoding.Read(store, account);
+            user = user with { Name = PalmText.Decode(nameBytes, dlp.TextEncoding) };
             string folder = store.GetUserFolder(account);
             accountLock = AccountLocks.GetOrAdd(folder, _ => new object());
             Monitor.Enter(accountLock);
@@ -93,6 +101,9 @@ public static class HotSyncSession
                 };
                 if (restore is not null) reason = "復元先の指定アカウント";
                 Log($"アカウント：{account.Name} / {reason} / 保存先：{folder}");
+                string detectedName = PalmText.NameOf(detection.Detected) == "palmlatin" ? "PalmLatin" : "CP932";
+                string usedName = PalmText.NameOf(dlp.TextEncoding) == "palmlatin" ? "PalmLatin" : "CP932";
+                Log($"文字コード：sysFtrNumEncoding={detection.FeatureValue?.ToString() ?? "なし"} / 日本語化の手がかり={detection.Hint} / 判別={detectedName} / 使用={usedName}（{(resolution.Kind == AccountResolutionKind.Created ? "新しいアカウント" : "既存アカウント")}）");
                 if (resolution.Warning is not null) Log(resolution.Warning);
                 user = user with { Name = account.Name, UserId = account.Id };
                 if (resolution.WriteDeviceUserId) dlp.WriteUserInfo(user, UserInfoChanges.UserId | UserInfoChanges.Name);
@@ -144,7 +155,7 @@ public static class HotSyncSession
                 try
                 {
                     BackupTidy.Run(store.GetBackupFolder(account), store.GetBackupArchiveFolder(account), Log, confirmed: backup.ConfirmedFiles,
-                        deviceNames: tidyStop is null ? dbs.Concat(rom!).Select(d => d.Name).ToHashSet(StringComparer.Ordinal) : null);
+                        deviceNames: tidyStop is null ? dbs.Concat(rom!).Select(d => d.Name).ToHashSet(StringComparer.Ordinal) : null, encoding: dlp.TextEncoding);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log($"整理失敗：{ex.Message}"); }
                 var memory = dlp.ReadStorageInfo();

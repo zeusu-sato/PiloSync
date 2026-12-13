@@ -23,7 +23,7 @@ public static class DeviceRestore
         if (!Directory.Exists(backupDir)) failed.Add(new(backupDir, "バックアップフォルダーがありません"));
         else foreach (string path in BackupTidy.Paths(backupDir))
         {
-            try { files.Add(BackupTidy.Read(path)); }
+            try { files.Add(BackupTidy.Read(path, dlp.TextEncoding)); }
             catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException) { failed.Add(new(Path.GetFileName(path), ex.Message)); }
         }
         var databases = dlp.ReadDBList(includeRom: true);
@@ -35,7 +35,7 @@ public static class DeviceRestore
             if (winners[file.Name] != item) { skipped.Add(new(Path.GetFileName(item.Path), $"新しいほうを使用（{Path.GetFileName(winners[file.Name].Path)}）")); continue; }
             string? reason = databases.Any(d => d.Name == file.Name && d.IsRom) ? "同じ名前の ROM の DB があります" : (file.Attributes & 2) != 0 ? "ReadOnly 属性（ROM 由来）" : null;
             if (reason is not null) { skipped.Add(new(file.Name, reason)); continue; }
-            try { DeviceInstaller.Validate(file); }
+            try { DeviceInstaller.Validate(file, dlp.TextEncoding); }
             catch (InvalidDataException ex) { failed.Add(new(file.Name, ex.Message)); continue; }
             selected.Add(new(file, item.Size, databases.Any(d => d.Name == file.Name && !d.IsRom)) { DeviceEntry = databases.FirstOrDefault(d => d.Name == file.Name && !d.IsRom) });
         }

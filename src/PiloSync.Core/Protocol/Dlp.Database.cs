@@ -17,10 +17,10 @@ public sealed partial class DlpClient
         if (value.Length != 4 || value.Any(c => c > 255)) throw new ArgumentException("FourCC must contain four bytes", nameof(value));
         return Encoding.Latin1.GetBytes(value);
     }
-    private static byte[] DbName(string name)
+    private byte[] DbName(string name)
     {
-        var b = PalmText.Encode(name);
-        if (b.Length is 0 or > 31 || name.Contains('\0')) throw new ArgumentException("Database name must be 1..31 CP932 bytes", nameof(name));
+        var b = PalmText.Encode(name, TextEncoding);
+        if (b.Length is 0 or > 31 || name.Contains('\0')) throw new ArgumentException("Database name must be 1..31 encoded bytes", nameof(name));
         return b.Concat(new byte[] { 0 }).ToArray();
     }
     public byte OpenDB(string name, byte mode = 0x90, byte card = 0) => Main(Call(0x17, new DlpArgument(0x20, new byte[] { card, mode }.Concat(DbName(name)).ToArray())), 1)[0];
@@ -119,7 +119,7 @@ public sealed partial class DlpClient
     public void WriteUserInfo(PalmUserInfo user, UserInfoChanges changes = UserInfoChanges.All)
     {
         // DLP writes only lastSyncDate (0x20); the handheld maintains the successful sync date itself.
-        var name = PalmText.Encode(user.Name + '\0'); if (name.Length > 41 || user.Name.Contains('\0')) throw new ArgumentException("Invalid user name");
+        var name = PalmText.Encode(user.Name + '\0', TextEncoding); if (name.Length > 41 || user.Name.Contains('\0')) throw new ArgumentException("Invalid user name");
         var b = new byte[22 + name.Length]; Put32(b, 0, user.UserId); Put32(b, 4, user.ViewerId); Put32(b, 8, user.LastSyncPc);
         EncodeDate(user.LastSync).CopyTo(b, 12); b[20] = (byte)changes; b[21] = (byte)name.Length; name.CopyTo(b, 22); Call(0x11, new DlpArgument(0x20, b));
     }

@@ -45,18 +45,18 @@ public static class InstallQueue
         }
         return pending;
     }
-    public static string? Check(string path)
+    public static string? Check(string path, System.Text.Encoding? encoding = null)
     {
         try
         {
             if (!new[] { ".prc", ".pdb", ".pqa" }.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)) return global::PiloSync.Core.Strings.CoreText.SupportedExtensions;
             using var input = File.OpenRead(path);
-            DeviceInstaller.Validate(PalmDbFile.Read(input));
+            DeviceInstaller.Validate(PalmDbFile.Read(input, encoding), encoding);
             return null;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException) { return ex.Message; }
     }
-    public static IReadOnlyList<InstallQueueResult> Add(AccountStore store, IEnumerable<PalmAccount> accounts, IEnumerable<string> paths, Func<PalmAccount, string, bool> overwrite)
+    public static IReadOnlyList<InstallQueueResult> Add(AccountStore store, IEnumerable<PalmAccount> accounts, IEnumerable<string> paths, Func<PalmAccount, string, bool> overwrite, System.Text.Encoding? encoding = null)
     {
         var results = new List<InstallQueueResult>();
         var files = paths.ToArray();
@@ -66,7 +66,8 @@ public static class InstallQueue
             string? temporary = null;
             try
             {
-                string? error = Check(source);
+                var accountEncoding = encoding ?? AccountEncoding.Read(store, account);
+                string? error = Check(source, accountEncoding);
                 if (error is not null) { results.Add(new(account, source, false, false, error)); continue; }
                 string folder = store.GetInstallFolder(account), target = Path.Combine(folder, Path.GetFileName(source));
                 bool exists = File.Exists(target);
@@ -74,7 +75,7 @@ public static class InstallQueue
                 temporary = Path.Combine(folder, $".install-{Guid.NewGuid():N}.tmp");
                 File.Copy(source, temporary);
                 // Validate the actual snapshot too, in case the source changed during selection/copy.
-                using (var input = File.OpenRead(temporary)) DeviceInstaller.Validate(PalmDbFile.Read(input));
+                using (var input = File.OpenRead(temporary)) DeviceInstaller.Validate(PalmDbFile.Read(input, accountEncoding), accountEncoding);
                 if (exists) File.Replace(temporary, target, null); else File.Move(temporary, target);
                 results.Add(new(account, source, true, false));
             }

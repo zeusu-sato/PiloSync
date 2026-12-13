@@ -1,6 +1,5 @@
 using Microsoft.Win32;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 namespace PiloSync.Cli;
 public sealed record StartupItem(string Source, string Name, string Data, int Kind = 1);
@@ -114,14 +113,12 @@ public sealed class StartupEnvironment : IStartupEnvironment
         return last < 0 || (text.Length > last + 4 && !char.IsWhiteSpace(text[last + 4])) ? null : text[..(last + 4)];
     }
     public string? GetPiloSync() { using var root = User(); using var key = root.OpenSubKey(RunKey); return key?.GetValue("PiloSync", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string; }
-    static IEnumerable<string> Links(string folder)
+    public static IEnumerable<string> Links(string folder)
     {
         if (!Directory.Exists(folder)) yield break;
         foreach (string path in Directory.EnumerateFiles(folder, "*.lnk"))
         {
-            object? shell = null, link = null; string target;
-            try { shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!); link = ((dynamic)shell!).CreateShortcut(path); target = ((dynamic)link).TargetPath; }
-            finally { if (link is not null) Marshal.FinalReleaseComObject(link); if (shell is not null) Marshal.FinalReleaseComObject(shell); }
+            string target = SendToShortcut.ReadTarget(path);
             if (Path.GetFileName(target).Equals("HotSync.exe", StringComparison.OrdinalIgnoreCase)) yield return path;
         }
     }

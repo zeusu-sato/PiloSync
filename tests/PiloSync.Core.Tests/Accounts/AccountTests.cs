@@ -1,4 +1,5 @@
 ﻿using PiloSync.Core;
+using PiloSync.Protocol;
 using Xunit;
 
 namespace PiloSync.Core.Tests;
@@ -12,6 +13,18 @@ public sealed class AccountTests : IDisposable
     private readonly string root = Path.Combine(Path.GetTempPath(), "PiloSync-tests-" + Guid.NewGuid().ToString("N"));
     public AccountTests() => Directory.CreateDirectory(root);
     public void Dispose() => Directory.Delete(root, true);
+    [Theory]
+    [InlineData(932u, true)]
+    [InlineData(1252u, false)]
+    public void UnrecordedEncodingUsesSystemAnsiCodePage(uint codePage, bool japanese)
+    {
+        var store = new AccountStore(root);
+        var user = store.Assign("Legacy").Account!;
+        Assert.Same(japanese ? PalmText.Encoding : PalmText.PalmLatin, AccountEncoding.Read(store, user, () => codePage));
+        Assert.False(File.Exists(Path.Combine(store.GetUserFolder(user), "PiloSync-Encoding.txt")));
+        AccountEncoding.Write(store, user, japanese ? PalmText.PalmLatin : PalmText.Encoding);
+        Assert.Same(japanese ? PalmText.PalmLatin : PalmText.Encoding, AccountEncoding.Read(store, user, () => codePage));
+    }
     [Fact]
     public void ResolveAndAssignPreserveAccountIdentity()
     {

@@ -10,17 +10,36 @@ public class StartupTests
         public List<StartupItem>? State;
         public string? Command;
         public int Writes, Disabled, Restored;
+        public string? StartupFolder;
         public List<StartupItem> Discovered = [new("Run", "HotSync", "HotSync.exe"), new("Link", "a.lnk", "backup")];
         public List<ProtectedStartup> Protected = [new("HKLM Run HotSync", false)];
         public List<StartupItem>? Load() => State;
         public void Save(List<StartupItem> items) { State = items; Writes++; }
         public void DeleteState() { State = null; Writes++; }
-        public IEnumerable<StartupItem> Discover() => Discovered;
+        public IEnumerable<StartupItem> Discover() => StartupFolder is null ? Discovered : StartupEnvironment.Links(StartupFolder).Select(path => new StartupItem("ApprovedFolder", Path.GetFileName(path), ""));
         public IEnumerable<ProtectedStartup> ProtectedItems() => Protected;
         public void Disable(StartupItem item) { Disabled++; Writes++; }
         public void Restore(StartupItem item) { Restored++; Writes++; }
         public string? GetPiloSync() => Command;
         public void SetPiloSync(string? command) { Command = command; Writes++; }
+    }
+    [Fact] public void UnicodeShortcutDoesNotPreventRegistrationAndRestoration()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        Directory.CreateDirectory(folder);
+        try
+        {
+            string other = Path.Combine(folder, "\u0e44\u0e17\u0e22.lnk"), stock = Path.Combine(folder, "\u7d14\u6b63\u0e44\u0e17\u0e22.lnk");
+            SendToShortcut.Write(other, Path.Combine(folder, "Other.exe"), folder, Path.Combine(folder, "Other.exe") + ",0", "");
+            SendToShortcut.Write(stock, Path.Combine(folder, "HotSync.exe"), folder, Path.Combine(folder, "HotSync.exe") + ",0", "");
+            var env = new Fake { StartupFolder = folder, Protected = [] };
+            Assert.Equal(0, StartupCommand.Run(true, [], env, TextWriter.Null));
+            Assert.Equal("\u7d14\u6b63\u0e44\u0e17\u0e22.lnk", Assert.Single(env.State!).Name);
+            Assert.Equal(1, env.Disabled); Assert.NotNull(env.Command);
+            Assert.Equal(0, StartupCommand.Run(false, [], env, TextWriter.Null));
+            Assert.Equal(1, env.Restored); Assert.Null(env.Command); Assert.Null(env.State);
+        }
+        finally { Directory.Delete(folder, true); }
     }
     [Theory] [InlineData("PalmSync")] [InlineData("PiloSync")]
     public void OwnSourcesAreNeverDisabledOrRestored(string source)

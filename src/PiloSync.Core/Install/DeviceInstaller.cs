@@ -28,7 +28,7 @@ public static class DeviceInstaller
             bool installed = false;
             using (input)
             {
-                try { bytes = input.Length; file = PalmDbFile.Read(input); Validate(file); }
+                try { bytes = input.Length; file = PalmDbFile.Read(input, dlp.TextEncoding); Validate(file, dlp.TextEncoding); }
                 catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException) { failed.Add(filename); log($"解析失敗 {filename}: {ex.Message}"); continue; }
                 bool createAttempted = false; string stage = "ReadDBList";
                 try
@@ -94,9 +94,9 @@ public static class DeviceInstaller
         }
         return new(succeeded, failed, Directory.EnumerateFiles(installDir).Count(Supported), resetRequired, skipped);
     }
-    internal static void Validate(PalmDbFile file)
+    internal static void Validate(PalmDbFile file, System.Text.Encoding? encoding = null)
     {
-        if (PalmText.Encode(file.Name).Length is 0 or > 31) throw new InvalidDataException("Invalid DB name");
+        if (PalmText.Encode(file.Name, encoding ?? PalmText.Encoding).Length is 0 or > 31) throw new InvalidDataException("Invalid DB name");
         if (file.AppInfo.Length > 65525 || file.SortInfo.Length > 65525 || file.Records.Any(r => r.Data.Length > 65521) || file.Resources.Any(r => r.Data.Length > 65519)) throw new InvalidDataException(global::PiloSync.Core.Strings.CoreText.DlpTooLarge);
     }
 }

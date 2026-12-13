@@ -49,6 +49,7 @@ public sealed record PalmDatabase(string Name, string Type, string Creator, usho
 public sealed record PalmAppPreference(ushort Version, ushort ActualSize, byte[] Data);
 public sealed partial class DlpClient(IPacketTransport transport)
 {
+    public Encoding TextEncoding { get; set; } = PalmText.Encoding;
     private bool multiple;
     private bool supportsFindDB;
     public bool SupportsDeletedRecords { get; private set; }
@@ -84,11 +85,11 @@ public sealed partial class DlpClient(IPacketTransport transport)
         if (b.Length < 10 + b[9]) throw new ProtocolException("DLP product ID length");
         return new(U32(b, 0), U32(b, 4), b.AsSpan(10, b[9]).ToArray());
     }
-    public PalmUserInfo ReadUserInfo() => ParseUserInfo(Main(Call(0x10), 30));
-    public static PalmUserInfo ParseUserInfo(ReadOnlySpan<byte> b)
+    public PalmUserInfo ReadUserInfo() => ParseUserInfo(Main(Call(0x10), 30), TextEncoding);
+    public static PalmUserInfo ParseUserInfo(ReadOnlySpan<byte> b, Encoding? encoding = null)
     {
         if (b.Length < 30 || b.Length < 30 + b[28] + b[29]) throw new ProtocolException("DLP user info length");
-        return new(Text(b.Slice(30, b[28])), U32(b, 0), U32(b, 4), U32(b, 8), Date(b.Slice(12, 8)), Date(b.Slice(20, 8)));
+        return new(PalmText.Decode(b.Slice(30, b[28]), encoding ?? PalmText.Encoding), U32(b, 0), U32(b, 4), U32(b, 8), Date(b.Slice(12, 8)), Date(b.Slice(20, 8)));
     }
     public DateTime ReadSysDateTime() => Date(Main(Call(0x13), 8)) ?? throw new ProtocolException("DLP system date is empty");
     public void SetSysDateTime(DateTime time) => Call(0x14, new DlpArgument(0x20, EncodeDate(time)));
@@ -108,6 +109,13 @@ public sealed partial class DlpClient(IPacketTransport transport)
         var b = new byte[12 + data.Length]; FourCC(creator).CopyTo(b, 0); Put16(b, 4, id); Put16(b, 6, version); Put16(b, 8, (ushort)data.Length); b[10] = (byte)(saved ? 0x80 : 0); data.CopyTo(b, 12);
         Call(0x35, new DlpArgument(0x20, b));
     }
+    public uint? ReadFeature(string creator, ushort number)
+    {
+        if (!SupportsDeletedRecords) return null;
+        var request = new byte[6]; FourCC(creator).CopyTo(request, 0); Put16(request, 4, number);
+        try { return U32(Main(Call(0x38, new DlpArgument(0x20, request)), 4), 0); }
+        catch (DlpException) { return null; }
+    }
     public void ResetSystem() => Call(0x29);
     public void OpenConduit() => Call(0x2e);
     public IReadOnlyList<PalmDatabase> ReadDBList() => ReadDBList(false);
@@ -126,13 +134,13 @@ public sealed partial class DlpClient(IPacketTransport transport)
             try { b = Main(Call(0x16, new DlpArgument(0x20, [(byte)(storage | (multiple ? 0x20 : 0)), 0, (byte)(start >> 8), (byte)start])), 4); }
             catch (DlpException ex) when (multiple && ex.Code is 4 or 13) { multiple = false; continue; }
             catch (DlpException ex) when (ex.Code == 5) { return all; }
-            var page = ParseDBList(b); all.AddRange(page);
+            var page = ParseDBList(b, TextEncoding); all.AddRange(page);
             if ((b[2] & 0x80) == 0) return all;
             int next = U16(b, 0) + 1;
             if (page.Count == 0 || next <= start || next > 65535) throw new ProtocolException("DLP DB continuation made no progress"); start = next;
         }
     }
-    public static IReadOnlyList<PalmDatabase> ParseDBList(ReadOnlySpan<byte> b)
+    public static IReadOnlyList<PalmDatabase> ParseDBList(ReadOnlySpan<byte> b, Encoding? encoding = null)
     {
         if (b.Length < 4) throw new ProtocolException("DLP DB list header");
         var list = new List<PalmDatabase>(); int offset = 4;
@@ -140,16 +148,15 @@ public sealed partial class DlpClient(IPacketTransport transport)
         {
             if (offset >= b.Length) throw new ProtocolException("DLP DB entry missing"); int size = b[offset];
             if (size < 45 || size > b.Length - offset) throw new ProtocolException("DLP DB entry size"); var entry = b.Slice(offset, size);
-            list.Add(new(Text(entry[44..]), Encoding.ASCII.GetString(entry.Slice(4, 4)), Encoding.ASCII.GetString(entry.Slice(8, 4)), U16(entry, 2), U16(entry, 12), U32(entry, 14), Date(entry.Slice(26, 8)), U16(entry, 42), entry[1], Date(entry.Slice(18, 8)), Date(entry.Slice(34, 8))));
+            list.Add(new(PalmText.Decode(entry[44..], encoding ?? PalmText.Encoding), Encoding.ASCII.GetString(entry.Slice(4, 4)), Encoding.ASCII.GetString(entry.Slice(8, 4)), U16(entry, 2), U16(entry, 12), U32(entry, 14), Date(entry.Slice(26, 8)), U16(entry, 42), entry[1], Date(entry.Slice(18, 8)), Date(entry.Slice(34, 8))));
             offset += size;
         }
         if (offset != b.Length) throw new ProtocolException("DLP DB trailing bytes"); return list;
     }
-    public void AddSyncLogEntry(string text) => Call(0x2a, new DlpArgument(0x20, PalmText.Encode(text + '\0')));
+    public void AddSyncLogEntry(string text) => Call(0x2a, new DlpArgument(0x20, PalmText.Encode(text + '\0', TextEncoding)));
     public void EndOfSync(ushort code = 0) => Call(0x2f, new DlpArgument(0x20, [(byte)(code >> 8), (byte)code]));
     private static ushort U16(ReadOnlySpan<byte> b, int offset) => BinaryPrimitives.ReadUInt16BigEndian(b[offset..]);
     private static uint U32(ReadOnlySpan<byte> b, int offset) => BinaryPrimitives.ReadUInt32BigEndian(b[offset..]);
-    private static string Text(ReadOnlySpan<byte> b) => PalmText.Decode(b);
     private static DateTime? Date(ReadOnlySpan<byte> b)
     {
         int year = U16(b, 0); if (year == 0) return null;

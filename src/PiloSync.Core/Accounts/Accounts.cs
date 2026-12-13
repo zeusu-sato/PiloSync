@@ -76,6 +76,18 @@ public sealed class AccountStore
         user = Create(deviceName);
         return new(AccountResolutionKind.Created, user, true);
     }
+    public AccountResolution Resolve(byte[] deviceName, uint deviceUserId, System.Text.Encoding detected)
+    {
+        var user = deviceUserId == 0 ? null : Data.Users.FirstOrDefault(u => u.Id == deviceUserId);
+        if (user is not null) return Resolve(PiloSync.Protocol.PalmText.Decode(deviceName, AccountEncoding.Read(this, user)), deviceUserId);
+        user = Data.Users.FirstOrDefault(u => u.Name == PiloSync.Protocol.PalmText.Decode(deviceName, AccountEncoding.Read(this, u)));
+        if (user is not null) return new(AccountResolutionKind.NameMatch, user, user.Id != deviceUserId);
+        string name = PiloSync.Protocol.PalmText.Decode(deviceName, detected);
+        if (string.IsNullOrEmpty(name)) return new(AccountResolutionKind.Unregistered, null, false);
+        user = Create(name);
+        AccountEncoding.Write(this, user, detected);
+        return new(AccountResolutionKind.Created, user, true);
+    }
     public AccountResolution Assign(string accountName)
     {
         if (string.IsNullOrWhiteSpace(accountName)) throw new ArgumentException(global::PiloSync.Core.Strings.CoreText.AccountNameRequired, nameof(accountName));

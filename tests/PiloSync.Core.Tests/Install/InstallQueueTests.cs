@@ -86,6 +86,25 @@ public class InstallQueueTests
         Assert.Equal(2, results.Count); Assert.All(results, r => Assert.True(r.Added));
         foreach (var account in accounts) { string target = Path.Combine(store.GetInstallFolder(account), "app.PRc"); Assert.Equal(File.ReadAllBytes(source), File.ReadAllBytes(target)); Assert.Single(Directory.GetFiles(Path.GetDirectoryName(target)!)); }
     }
+    [Fact]
+    public void UsesEachAccountEncodingForDatabaseName()
+    {
+        using var folder = new Folder(); var store = new AccountStore(folder.Path);
+        var latin = new PalmAccount { Name = "Latin", Folder = "Latin" };
+        var japanese = new PalmAccount { Name = "Japanese", Folder = "Japanese" };
+        Directory.CreateDirectory(store.GetUserFolder(latin));
+        File.WriteAllText(Path.Combine(store.GetUserFolder(latin), "PiloSync-Encoding.txt"), "palmlatin");
+        byte[] bytes = Bytes(Sample()); Array.Fill(bytes, (byte)0xe9, 0, 31); bytes[31] = 0;
+        string source = Path.Combine(folder.Path, "latin.pdb"); File.WriteAllBytes(source, bytes);
+        string? cp932Error = InstallQueue.Check(source);
+        var results = InstallQueue.Add(store, [latin, japanese], [source], (_, _) => true);
+        Assert.Equal(2, results.Count);
+        Assert.Same(latin, results[0].Account); Assert.True(results[0].Added); Assert.Null(results[0].Error);
+        Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(store.GetInstallFolder(latin), "latin.pdb")));
+        Assert.Same(japanese, results[1].Account); Assert.Equal(cp932Error, results[1].Error);
+        Assert.Equal(cp932Error is null, results[1].Added);
+        Assert.Equal(cp932Error is null, File.Exists(Path.Combine(store.GetInstallFolder(japanese), "latin.pdb")));
+    }
     [Theory] [InlineData(true)] [InlineData(false)]
     public void ConfirmsOverwrite(bool allow)
     {

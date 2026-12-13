@@ -33,7 +33,7 @@ public sealed class PalmDbFile
         if (n < 0 || n > uint.MaxValue) throw new InvalidDataException("Palm date outside 1904 epoch range");
         return (uint)n;
     }
-    public static PalmDbFile Read(Stream stream)
+    public static PalmDbFile Read(Stream stream, Encoding? encoding = null)
     {
         using var copy = new MemoryStream(); var buffer = new byte[8192]; int n;
         while ((n = stream.Read(buffer)) != 0)
@@ -42,7 +42,7 @@ public sealed class PalmDbFile
         if (b.Length < 78) throw new InvalidDataException("Short Palm DB header");
         if (b.AsSpan(0, 32).IndexOf((byte)0) < 0) throw new InvalidDataException("Unterminated Palm DB name");
         if (U32(b, 72) != 0) throw new InvalidDataException("Chained record lists are unsupported");
-        var db = new PalmDbFile { Name = PalmText.Decode(b.AsSpan(0, 32)), Attributes = U16(b, 32), Version = U16(b, 34), Created = FromSeconds(U32(b, 36)), Modified = FromSeconds(U32(b, 40)), BackupDate = FromSeconds(U32(b, 44)), ModificationNumber = U32(b, 48), Type = Encoding.Latin1.GetString(b, 60, 4), Creator = Encoding.Latin1.GetString(b, 64, 4), UniqueIdSeed = U32(b, 68) };
+        var db = new PalmDbFile { Name = PalmText.Decode(b.AsSpan(0, 32), encoding ?? PalmText.Encoding), Attributes = U16(b, 32), Version = U16(b, 34), Created = FromSeconds(U32(b, 36)), Modified = FromSeconds(U32(b, 40)), BackupDate = FromSeconds(U32(b, 44)), ModificationNumber = U32(b, 48), Type = Encoding.Latin1.GetString(b, 60, 4), Creator = Encoding.Latin1.GetString(b, 64, 4), UniqueIdSeed = U32(b, 68) };
         int count = U16(b, 76), entrySize = db.IsResource ? 10 : 8, dataStart = 78 + count * entrySize;
         if (dataStart > b.Length) throw new InvalidDataException("Short Palm DB entry table");
         var offsets = new List<int>();
@@ -69,11 +69,11 @@ public sealed class PalmDbFile
         }
         return db;
     }
-    public void Write(Stream stream)
+    public void Write(Stream stream, Encoding? encoding = null)
     {
         int count = IsResource ? Resources.Count : Records.Count, size = IsResource ? 10 : 8;
         if (count > ushort.MaxValue || (IsResource ? Records.Count : Resources.Count) != 0) throw new InvalidDataException("Invalid Palm DB record list");
-        var name = PalmText.Encode(Name); if (name.Length is 0 or > 31 || Name.Contains('\0')) throw new InvalidDataException("Invalid Palm DB name");
+        var name = PalmText.Encode(Name, encoding ?? PalmText.Encoding); if (name.Length is 0 or > 31 || Name.Contains('\0')) throw new InvalidDataException("Invalid Palm DB name");
         long total = 80L + count * size + AppInfo.Length + SortInfo.Length + (IsResource ? Resources.Sum(r => (long)r.Data.Length) : Records.Sum(r => (long)r.Data.Length));
         if (total > MaxFileSize) throw new InvalidDataException("Palm DB exceeds 64 MiB safety limit");
         var header = new byte[80 + count * size]; name.CopyTo(header, 0); W16(header, 32, Attributes); W16(header, 34, Version);
