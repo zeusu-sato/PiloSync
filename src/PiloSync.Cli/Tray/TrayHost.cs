@@ -45,7 +45,7 @@ public static partial class TrayHost
     public static bool IsRunning() { if (!Mutex.TryOpenExisting(MutexName, out var mutex)) return false; mutex.Dispose(); return true; }
     public static void Notify(string title, string message)
     {
-        try { dispatcher?.BeginInvoke((Action)(() => icon?.ShowBalloonTip(5000, title, message.Length > 240 ? message[..240] : message, ToolTipIcon.Info))); } catch (InvalidOperationException) { }
+        ShowNotification(title, message, false);
     }
     private static void Log(string text) { try { lock (LogGate) { Directory.CreateDirectory(LogDirectory); File.AppendAllText(TodayLog, text + Environment.NewLine, new UTF8Encoding(false)); } } catch (Exception ex) { Crash(ex); } }
     private static void Crash(Exception ex)
@@ -86,7 +86,7 @@ public static partial class TrayHost
             bool paused = false; int frame = 0;
             void Refresh()
             {
-                var state = Status.Snapshot(paused, NextSync.Current?.AccountName); trayIcon.Text = state.Text;
+                var state = Status.Snapshot(paused, NextSync.Current?.AccountName, usbDriver: DriverState.Status); trayIcon.Text = state.Text;
                 if (!paused && state.Count > 0)
                 {
                     if (!timer.Enabled) { frame = 0; trayIcon.Icon = frames[frame]; timer.Start(); }
@@ -170,6 +170,7 @@ public static partial class TrayHost
             async Task Stop() { stop?.Cancel(); await worker; stop?.Dispose(); stop = null; }
             void Open(string path) { try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch (Exception ex) { Log(ex.ToString()); Notify(Strings.Tray.CantOpen, ex.Message); } }
             AddDeviceActions(menu, () => paused, Refresh);
+            AddUsbDriverActions(menu, trayIcon, Open);
             menu.Items.Insert(1, new ToolStripMenuItem(Strings.Tray.MenuInstall, null, (_, _) => SelectInstall([])));
             var schedule = new ToolStripMenuItem(Strings.Tray.MenuSchedule, null, (_, _) => SelectSchedule());
             menu.Items.Insert(2, schedule);

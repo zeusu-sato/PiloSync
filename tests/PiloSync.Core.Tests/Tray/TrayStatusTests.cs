@@ -6,6 +6,46 @@ namespace PiloSync.Core.Tests;
 
 public sealed class TrayStatusTests
 {
+    [Fact]
+    public void MemoryIntegrityStateClearsButDoesNotRenotifySameDevice()
+    {
+        var state = new UsbDriverState();
+        Assert.Single(state.ObserveBlocked(["ID"]));
+        Assert.Equal(UsbDriverStatus.MemoryIntegrity, state.Status);
+        Assert.Empty(state.ObserveBlocked(["id"]));
+        Assert.Empty(state.ObserveBlocked([]));
+        Assert.Equal(UsbDriverStatus.None, state.Status);
+        Assert.Empty(state.ObserveBlocked(["ID"]));
+        Assert.Single(state.ObserveBlocked(["other"]));
+        Assert.Contains("メモリ整合性", new TrayStatus().Snapshot(usbDriver: state.Status).Text);
+    }
+    [Fact]
+    public void UsbDriverStatePersistsAndPreventsDuplicateNotifications()
+    {
+        var state = new UsbDriverState();
+        Assert.True(state.Observe("ID", false));
+        Assert.False(state.Observe("id", false));
+        Assert.Equal(UsbDriverStatus.Missing, state.Status);
+        Assert.True(state.TryStart());
+        Assert.False(state.TryStart());
+        Assert.Equal(UsbDriverStatus.Installing, state.Status);
+        state.Finish(false);
+        Assert.Equal(UsbDriverStatus.Missing, state.Status);
+        Assert.True(state.TryStart()); state.Finish(true);
+        Assert.Equal(UsbDriverStatus.None, state.Status);
+        Assert.True(state.Observe("ID", false));
+        Assert.False(state.Observe("ID", true));
+        Assert.Equal(UsbDriverStatus.None, state.Status);
+    }
+    [Fact]
+    public void UsbDriverStatusAppearsAndIsTruncated()
+    {
+        var status = new TrayStatus();
+        Assert.Equal("PiloSync：待ち受け中 / USB ドライバー未導入", status.Snapshot(usbDriver: UsbDriverStatus.Missing).Text);
+        Assert.Equal("PiloSync：一時停止中 / USB ドライバーを導入中", status.Snapshot(true, usbDriver: UsbDriverStatus.Installing).Text);
+        using var session = status.Begin(new string('a', 200));
+        Assert.Equal(TrayStatus.TextLimit, status.Snapshot(usbDriver: UsbDriverStatus.Missing).Text.Length);
+    }
     [Theory]
     [InlineData(false, "待ち受け中")]
     [InlineData(true, "一時停止中")]

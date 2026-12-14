@@ -61,7 +61,7 @@ public class CommandLineTests
         Assert.Equal(7, rows[0].Days.Count); Assert.Equal(5, rows[1].Days.Count); Assert.Equal(2, rows[2].Days.Count);
         Assert.Throws<ArgumentException>(() => CommandLine.ParseSchedule(["schedule", "set", "1:00@nope"]));
     }
-    [Theory] [InlineData("listen")] [InlineData("list")] [InlineData("migrate")] [InlineData("serial-diag")] [InlineData("install-startup")] [InlineData("uninstall-startup")] [InlineData("schedule")]
+    [Theory] [InlineData("install-usb-driver")] [InlineData("listen")] [InlineData("list")] [InlineData("migrate")] [InlineData("serial-diag")] [InlineData("install-startup")] [InlineData("uninstall-startup")] [InlineData("schedule")]
     public void Command(string arg) => Assert.Equal(CommandKind.Command, CommandLine.Classify([arg]));
     [Fact] public void Unknown() => Assert.Equal(CommandKind.Unknown, CommandLine.Classify(["bogus"]));
     [Fact] public void TrayDefaults() => Assert.Equal((115200, 4096), CommandLine.ParseTray([]));

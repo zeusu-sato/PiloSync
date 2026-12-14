@@ -18,4 +18,7 @@
   <data name="BackupSingle" xml:space="preserve"><value>バックアップ中</value></data>
   <data name="BackupMultiple" xml:space="preserve"><value>保存</value></data>
   <data name="CountOrdinal" xml:space="preserve"><value>{0} 件目</value></data>
+  <data name="UsbMissing" xml:space="preserve"><value>USB ドライバー未導入</value></data>
+  <data name="UsbInstalling" xml:space="preserve"><value>USB ドライバーを導入中</value></data>
+  <data name="MemoryIntegrity" xml:space="preserve"><value>メモリ整合性で USB ドライバー停止</value></data>
 </root>

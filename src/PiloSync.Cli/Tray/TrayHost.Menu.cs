@@ -52,7 +52,7 @@ public static partial class TrayHost
         menu.ShowItemToolTips = true;
         menu.Opening += (_, _) =>
         {
-            status.Text = Status.Snapshot(paused(), NextSync.Current?.AccountName, false).Text;
+            status.Text = Status.Snapshot(paused(), NextSync.Current?.AccountName, false, DriverState.Status).Text;
             status.ToolTipText = "";
             try
             {

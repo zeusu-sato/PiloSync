@@ -92,6 +92,7 @@ static int Run(string[] args)
 {
     try
     {
+        if (args.FirstOrDefault() == "install-usb-driver") return PiloSync.Cli.UsbDriverCommand.Run(args);
         if (args.FirstOrDefault() == "tidy-backup") return PiloSync.Cli.TidyBackupCommand.Run(args, new PiloSync.Cli.PalmRegistry(), Console.Out);
         if (args.FirstOrDefault() == "schedule") return PiloSync.Cli.ScheduleCommand.Run(args, PiloSync.Core.HotSyncSchedule.DefaultPath, Console.Out, () => PiloSync.Cli.ScheduleCommand.Accounts(new PiloSync.Cli.PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Console.WriteLine));
         if (!PiloSync.Cli.TrayHost.IsRunning())

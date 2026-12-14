@@ -4,19 +4,20 @@
 
 A Windows 11 tray app that replaces the stock HotSync Manager to install apps and back up multiple Palm OS devices.
 
-Serial (USB-to-serial adapters), Palm USB, and Handspring USB cradles can stay connected at the same time. Calendar/contact conduits and photo imports are out of scope. The stock HotSync Manager stays installed—only its auto-start is disabled—so you can switch back anytime. The UI follows your Windows display language (English or Japanese).
+Serial (USB-to-serial adapters), Palm USB, and Handspring USB cradles can stay connected at the same time. Calendar/contact conduits and photo imports are out of scope. PiloSync works without the stock HotSync Manager. If it is installed, PiloSync leaves it in place and only disables its auto-start, so you can switch back anytime. The UI follows your Windows display language (English or Japanese).
 
 ## Install
 
 1. Download the latest `PiloSync-Setup-*.exe` from [GitHub Releases](https://github.com/zeusu-sato/PiloSync/releases/latest) and run it. No administrator privileges or separate runtime installation are required.
 2. If the stock HotSync Manager is currently running, exit it from its notification area icon.
 3. After setup finishes, PiloSync runs in the notification area, starts automatically at sign-in, and updates itself from GitHub Releases.
+4. For USB cradles, if the Palm USB driver is missing, Setup's last page and a notification offer to install it. See [USB Driver](#usb-driver).
 
 To install `.prc`, `.pdb`, or `.pqa` files, right-click the PiloSync notification area icon and choose **Install to Device…**—or drop them into your account's `Install` folder as usual—then press the HotSync button on the cradle.
 
 ## Tested Devices
 
-Requires 64-bit Windows 11. USB cradles use your existing Palm / Handspring USB driver.
+Requires 64-bit Windows 11. USB cradles need the Palm USB driver.
 
 ### Verified by the Developer
 
@@ -27,9 +28,19 @@ Requires 64-bit Windows 11. USB cradles use your existing Palm / Handspring USB 
 
 - Palm: m100
 
+## USB Driver
+
+Palm and Handspring USB cradles need ACEECA's 64-bit Palm USB driver, which is normally installed with Palm Desktop. Serial connections don't need it. When Windows memory integrity is on, this driver cannot load. PiloSync guides you to its settings.
+
+If the driver is missing when you press the HotSync button, PiloSync shows a notification. Click it—or choose **Install USB Driver** from the tray menu—and click **Yes** in the Windows prompt. PiloSync downloads the driver from PalmDB, verifies it, and installs it. Then press the HotSync button again.
+
+If the automatic install fails, download `DVR_WINX64_USB_GN4-GN5_20110322.zip` from [PalmDB](https://palmdb.net/aceeca-usb-drivers), extract it, right-click `AceecaUSBDx64.inf`, and choose **Show more options → Install**.
+
+PiloSync doesn't bundle the driver because it is ACEECA's software.
+
 ## Returning to Stock HotSync Manager
 
-PiloSync never removes the stock HotSync Manager, your backups, or your accounts.
+If the stock HotSync Manager is installed, PiloSync never removes it. Your backups and accounts are kept too.
 
 - **Switch back permanently**: Open Windows **Settings → Apps → Installed apps** and uninstall **PiloSync**. PiloSync restores the stock HotSync Manager auto-start it disabled. If you manually disabled an entry under **Startup apps** in Task Manager, re-enable it there.
 - **Use stock HotSync Manager temporarily**: Right-click the PiloSync notification area icon, click **Pause** or **Exit**, and launch the stock HotSync Manager.

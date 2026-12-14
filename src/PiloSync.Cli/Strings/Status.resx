@@ -18,4 +18,7 @@
   <data name="BackupSingle" xml:space="preserve"><value>Backing up</value></data>
   <data name="BackupMultiple" xml:space="preserve"><value>Backup</value></data>
   <data name="CountOrdinal" xml:space="preserve"><value>#{0}</value></data>
+  <data name="UsbMissing" xml:space="preserve"><value>USB driver missing</value></data>
+  <data name="UsbInstalling" xml:space="preserve"><value>Installing USB driver</value></data>
+  <data name="MemoryIntegrity" xml:space="preserve"><value>USB driver blocked by memory integrity</value></data>
 </root>

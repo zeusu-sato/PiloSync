@@ -30,6 +30,14 @@ public sealed class EnglishUiTests : IDisposable
     }
 
     [Fact]
+    public void UsbDriverStatusUsesEnglish()
+    {
+        var status = new TrayStatus();
+        Assert.Equal("PiloSync: Ready / USB driver blocked by memory integrity", status.Snapshot(usbDriver: UsbDriverStatus.MemoryIntegrity).Text);
+        Assert.Equal("PiloSync: Ready / USB driver missing", status.Snapshot(usbDriver: UsbDriverStatus.Missing).Text);
+        Assert.Equal("PiloSync: Paused / Installing USB driver", status.Snapshot(true, usbDriver: UsbDriverStatus.Installing).Text);
+    }
+    [Fact]
     public void TooltipSingleAndMultiple()
     {
         var status = new TrayStatus();

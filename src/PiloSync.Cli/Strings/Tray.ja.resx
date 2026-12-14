@@ -55,4 +55,17 @@
   <data name="Paused" xml:space="preserve"><value>一時停止しました</value></data>
   <data name="Resumed" xml:space="preserve"><value>再開しました</value></data>
   <data name="LastBackup" xml:space="preserve"><value>最後のバックアップ：{0}</value></data>
+  <data name="UsbTitle" xml:space="preserve"><value>USB ドライバー</value></data>
+  <data name="UsbNotice" xml:space="preserve"><value>Palm の USB ドライバーがありません。クリックすると導入します。</value></data>
+  <data name="UsbMenu" xml:space="preserve"><value>USB ドライバーの導入</value></data>
+  <data name="UsbTip" xml:space="preserve"><value>PalmDB から ACEECA のドライバーを取得して導入します</value></data>
+  <data name="UsbSuccess" xml:space="preserve"><value>USB ドライバーを導入しました。HotSync ボタンをもう一度押してください。</value></data>
+  <data name="UsbDownloadFailed" xml:space="preserve"><value>USB ドライバーを取得できません。入手先を開きます。</value></data>
+  <data name="UsbInstallFailed" xml:space="preserve"><value>USB ドライバーを導入できません。入手先を開きます。</value></data>
+  <data name="MemoryTitle" xml:space="preserve"><value>メモリ整合性</value></data>
+  <data name="MemoryNotice" xml:space="preserve"><value>メモリ整合性により USB ドライバーを読み込めません。クリックして確認してください。</value></data>
+  <data name="MemoryMenu" xml:space="preserve"><value>メモリ整合性の設定</value></data>
+  <data name="MemoryConfirm" xml:space="preserve"><value>メモリ整合性をオフにすると、セキュリティが低下する恐れがあります。オフにした後は再起動が必要です。シリアル接続には影響しません。</value></data>
+  <data name="MemoryOpen" xml:space="preserve"><value>設定を開く</value></data>
+  <data name="MemoryCancel" xml:space="preserve"><value>キャンセル</value></data>
 </root>

@@ -8,7 +8,7 @@ public sealed class TrayStatus
     private readonly object gate = new();
     private readonly List<Session> sessions = [];
     public Session Begin(string name) { lock (gate) { var session = new Session(this, name); sessions.Add(session); return session; } }
-    public (string Text, int Count) Snapshot(bool paused = false, string? restoreAccount = null, bool prefix = true)
+    public (string Text, int Count) Snapshot(bool paused = false, string? restoreAccount = null, bool prefix = true, UsbDriverStatus usbDriver = UsbDriverStatus.None)
     {
         lock (gate)
         {
@@ -18,6 +18,7 @@ public sealed class TrayStatus
             else if (sessions.Count == 1) text = Describe(sessions[0], false);
             else text = string.Format(Strings.Status.Multiple, sessions.Count, string.Join(" / ", sessions.Select(s => Describe(s, true))));
             if (restoreAccount is not null) text = string.Format(Strings.Status.WithRestore, text, restoreAccount);
+            if (usbDriver != UsbDriverStatus.None) text += " / " + (usbDriver == UsbDriverStatus.Installing ? Strings.Status.UsbInstalling : usbDriver == UsbDriverStatus.MemoryIntegrity ? Strings.Status.MemoryIntegrity : Strings.Status.UsbMissing);
             if (prefix) text = string.Format(Strings.Status.Line, text);
             if (text.Length > TextLimit)
             {

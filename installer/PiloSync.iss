@@ -66,6 +66,8 @@ japanese.FinishedLabelNoIcons=PiloSync のインストールが完了しまし�
 japanese.ConfirmUninstall=PiloSync を削除します。バックアップとアカウント情報は残ります。よろしいですか？
 
 [CustomMessages]
+english.UsbDriver=Install the Palm USB driver
+japanese.UsbDriver=Palm USB ドライバーを導入する
 english.HotSyncTitle=About HotSync Manager
 english.HotSyncPoints=- HotSync Manager remains installed%n%n- Only automatic startup is disabled%n%n- Restore anytime from the tray menu: Switch back to HotSync Manager
 japanese.HotSyncTitle=純正 HotSync について
@@ -80,6 +82,7 @@ Source: "{#PackageDir}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{code:StartMenuDir}\PiloSync"; Filename: "{app}\PiloSync.exe"; WorkingDir: "{app}"
 
 [Run]
+Filename: "{app}\pilosync-cli.exe"; Parameters: "install-usb-driver"; WorkingDir: "{app}"; Description: "{cm:UsbDriver}"; Flags: postinstall runhidden waituntilterminated skipifsilent; Check: NeedsUsbDriver
 Filename: "{app}\PiloSync.exe"; WorkingDir: "{app}"; Flags: nowait skipifsilent; Check: not IsTestMode
 
 [UninstallDelete]
@@ -104,6 +107,32 @@ begin
   Result := TestRoot <> '';
 end;
 
+function NeedsUsbDriver: Boolean;
+var
+  FindRec: TFindRec;
+  Text: AnsiString;
+  Directory: String;
+begin
+  Result := False;
+  if IsTestMode then Exit;
+  Result := True;
+  Directory := ExpandConstant('{win}\INF\');
+  if FindFirst(Directory + 'oem*.inf', FindRec) then
+  begin
+    try
+      repeat
+        if LoadStringFromFile(Directory + FindRec.Name, Text) and
+           (Pos('aceecausbdx64.sys', Lowercase(String(Text))) > 0) then
+        begin
+          Result := False;
+          Exit;
+        end;
+      until not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
+end;
 function InitializeSetup: Boolean;
 begin
   TestRoot := ExpandConstant('{param:PILOSYNCTEST|}');

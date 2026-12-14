@@ -55,4 +55,17 @@
   <data name="Paused" xml:space="preserve"><value>Paused</value></data>
   <data name="Resumed" xml:space="preserve"><value>Resumed</value></data>
   <data name="LastBackup" xml:space="preserve"><value>Last backup: {0}</value></data>
+  <data name="UsbTitle" xml:space="preserve"><value>USB driver</value></data>
+  <data name="UsbNotice" xml:space="preserve"><value>The Palm USB driver is missing. Click to install it.</value></data>
+  <data name="UsbMenu" xml:space="preserve"><value>Install USB Driver</value></data>
+  <data name="UsbTip" xml:space="preserve"><value>Downloads the ACEECA driver from PalmDB and installs it</value></data>
+  <data name="UsbSuccess" xml:space="preserve"><value>USB driver installed. Press the HotSync button again.</value></data>
+  <data name="UsbDownloadFailed" xml:space="preserve"><value>Couldn't download the USB driver. Opening the download page.</value></data>
+  <data name="UsbInstallFailed" xml:space="preserve"><value>Couldn't install the USB driver. Opening the download page.</value></data>
+  <data name="MemoryTitle" xml:space="preserve"><value>Memory integrity</value></data>
+  <data name="MemoryNotice" xml:space="preserve"><value>Memory integrity prevents the USB driver from loading. Click for options.</value></data>
+  <data name="MemoryMenu" xml:space="preserve"><value>Memory integrity settings</value></data>
+  <data name="MemoryConfirm" xml:space="preserve"><value>Turning off memory integrity may reduce security. Restart Windows after turning it off. Serial connections are unaffected.</value></data>
+  <data name="MemoryOpen" xml:space="preserve"><value>Open settings</value></data>
+  <data name="MemoryCancel" xml:space="preserve"><value>Cancel</value></data>
 </root>

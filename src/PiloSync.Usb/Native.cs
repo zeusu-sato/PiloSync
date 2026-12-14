@@ -15,6 +15,14 @@ internal static class Native
 
     [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     internal static extern IntPtr SetupDiGetClassDevsW(ref Guid guid, string? enumerator, IntPtr parent, uint flags);
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "SetupDiGetClassDevsW")]
+    internal static extern IntPtr SetupDiGetClassDevsAll(IntPtr guid, string enumerator, IntPtr parent, uint flags);
+    [DllImport("setupapi.dll", SetLastError = true)]
+    internal static extern bool SetupDiEnumDeviceInfo(IntPtr set, uint index, ref DevInfo info);
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    internal static extern bool SetupDiGetDeviceRegistryPropertyW(IntPtr set, ref DevInfo info, uint property, out uint type, byte[]? buffer, uint size, out uint needed);
+    [DllImport("cfgmgr32.dll")]
+    internal static extern uint CM_Get_DevNode_Status(out uint status, out uint problem, uint devInst, uint flags);
     [DllImport("setupapi.dll", SetLastError = true)]
     internal static extern bool SetupDiEnumDeviceInterfaces(IntPtr set, IntPtr info, ref Guid guid, uint index, ref InterfaceData data);
     [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]

@@ -86,9 +86,13 @@ internal static class UsbListener
                 }
             foreach (var device in devices) Start(device);
         };
+        using var driverStop = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        var driverWatch = Task.Run(() => TrayHost.WatchUsbDrivers(log, driverStop.Token), CancellationToken.None);
         try { await watcher.RunAsync(cancellation); }
         finally
         {
+            driverStop.Cancel();
+            await driverWatch;
             foreach (var worker in workers.Values) worker.Stop.Cancel();
             await Task.WhenAll(workers.Values.Select(w => w.Task));
             foreach (var worker in workers.Values) worker.Stop.Dispose();
