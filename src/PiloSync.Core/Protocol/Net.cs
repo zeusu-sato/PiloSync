@@ -34,9 +34,8 @@ public sealed class NetTransport : IPacketTransport
     public void Send(ReadOnlySpan<byte> data)
     {
         var header = NetCodec.Header(1, transaction, data.Length);
-        var packet = new byte[header.Length + data.Length];
-        header.CopyTo(packet, 0);
-        data.CopyTo(packet.AsSpan(6)); wire.Write(packet);
+        wire.Write(header);
+        if (!data.IsEmpty) wire.Write(data);
         lastSent = (data.Length, transaction);
     }
     public byte[] Receive() => ReceiveCore(null);

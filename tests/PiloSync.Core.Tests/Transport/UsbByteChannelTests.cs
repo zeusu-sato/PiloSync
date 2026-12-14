@@ -61,8 +61,9 @@ public class UsbByteChannelTests
         using var usb = new PiloSync.Usb.UsbByteChannel(lower);
         var net = new NetTransport(usb); net.AcceptHandshake();
         net.Send([8]); Assert.Equal(payload, net.Receive()); net.Send([9]); Assert.Equal(new byte[] { 42 }, net.Receive());
-        Assert.Equal(Convert.FromHexString("01010000000108"), lower.Writes[2]);
-        Assert.Equal(4, lower.Writes.Count);
+        Assert.Equal(Convert.FromHexString("010100000001"), lower.Writes[4]);
+        Assert.Equal(new byte[] { 8 }, lower.Writes[5]);
+        Assert.Equal(8, lower.Writes.Count);
     }
     [Theory]
     [InlineData(64, 65536)]

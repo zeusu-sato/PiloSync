@@ -10,7 +10,7 @@ public static class DeviceInstaller
     public static DeviceInstallResult Run(DlpClient dlp, string installDir, Action<string> log, Action<SyncProgress>? progress = null)
     {
         var succeeded = new List<string>(); var failed = new List<string>(); var skipped = new List<string>();
-        List<PalmDatabase>? databases = null; bool resetRequired = false;
+        List<PalmDatabase>? databases = null; bool resetRequired = false, memoryLogged = false;
         if (!Directory.Exists(installDir)) return new(succeeded, failed, 0, Skipped: skipped);
         foreach (string directory in Directory.EnumerateDirectories(installDir)) log($"未対応: カード用サブフォルダー {directory}");
         var paths = Directory.EnumerateFiles(installDir).Where(Supported).OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToArray();
@@ -40,10 +40,8 @@ public static class DeviceInstaller
                     if (existing.Length != 0 && !ram) { failed.Add(filename); log($"インストール保留 {filename}: ROM の DB は削除できません"); continue; }
                     stage = "ReadStorageInfo";
                     var memory = dlp.ReadStorageInfo();
-                    // The file already contains the item directory (8 bytes per record or 10 per resource).
-                    // Allow another 16 bytes per item for Palm OS heap chunk/handle management and alignment;
-                    // this is a conservative estimate, since overhead varies by OS and heap format.
-                    long required = bytes + 16L * (file.IsResource ? file.Resources.Count : file.Records.Count);
+                    if (!memoryLogged && memory is not null) { log($"インストール前の空きメモリー：{memory.FreeRam:N0} バイト"); memoryLogged = true; }
+                    long required = RequiredBytes(file, bytes);
                     long available = memory?.FreeRam ?? 0;
                     bool known = memory is not null && memory.FreeRam > 0;
                     if (known && ram) { stage = "ReadDBSize"; var size = dlp.ReadDBSize(file.Name); known = size.HasValue; available += size ?? 0; }
@@ -93,6 +91,14 @@ public static class DeviceInstaller
             }
         }
         return new(succeeded, failed, Directory.EnumerateFiles(installDir).Count(Supported), resetRequired, skipped);
+    }
+    internal static long RequiredBytes(PalmDbFile file, long bytes)
+    {
+        var lengths = file.IsResource ? file.Resources.Select(r => r.Data.Length) : file.Records.Select(r => r.Data.Length);
+        // Palm OS stores each item in one contiguous heap chunk; total free space can be fragmented.
+        // Reserve the largest item again for contiguous space, plus 32 KB by design for the DB header,
+        // HotSync log and settings writes.
+        return bytes + 16L * (file.IsResource ? file.Resources.Count : file.Records.Count) + lengths.DefaultIfEmpty(0).Max() + 32768;
     }
     internal static void Validate(PalmDbFile file, System.Text.Encoding? encoding = null)
     {

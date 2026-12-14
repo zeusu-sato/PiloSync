@@ -7,6 +7,17 @@ namespace PiloSync.Core.Tests;
 
 public sealed partial class HotSyncSessionTests
 {
+    [Fact]
+    public void InstallDlpFailureStillBacksUp()
+    {
+        var registry = Registry(); string install = Path.Combine(root, "User", "Install"); Directory.CreateDirectory(install);
+        using (var output = File.Create(Path.Combine(install, "failed.pdb"))) new PalmDbFile { Name = "Install", Type = "DATA", Creator = "TEST" }.Write(output);
+        var lines = new List<string>(); var device = new Device { RestoreError = 3 };
+        Assert.True(HotSyncSession.Run(new(device), registry, lines.Add, () => Assert.Fail("abort"), schedulePath: Path.Combine(root, "schedule.json")));
+        Assert.Contains(lines, line => line.Contains("インストール失敗 failed.pdb"));
+        Assert.True(File.Exists(Path.Combine(root, "User", "Backup", "Data.pdb")));
+        Assert.True(File.Exists(Path.Combine(install, "failed.pdb")));
+    }
     [Theory]
     [InlineData(0)] [InlineData(1)] [InlineData(2)]
     public void InstallSummaryReportsOnlyNonzeroSkips(int skipped)
@@ -18,6 +29,7 @@ public sealed partial class HotSyncSessionTests
         Assert.True(HotSyncSession.Run(new(device), registry, lines.Add, () => Assert.Fail("abort"), completed: (ok, message, kind) => { completed = ok; reason = message; outcome = kind; }, schedulePath: Path.Combine(root, "schedule.json")));
         string expected = $"インストール：成功 0{(skipped > 0 ? $"、見送り {skipped}" : "")}、失敗 0";
         Assert.Contains(lines, line => line.Contains(expected));
+        if (skipped > 0) Assert.True(File.Exists(Path.Combine(root, "User", "Backup", "Data.pdb")));
         Assert.Contains(File.ReadAllLines(Path.Combine(root, "User", "HotSync.log")), line => line.Contains(expected));
         string message = System.Text.Encoding.ASCII.GetString(device.Requests.Last(r => r[0] == 0x2a).AsSpan(4)).TrimEnd('\0');
         Assert.Contains($"install 0 OK{(skipped > 0 ? $", {skipped} skipped (no space)" : "")}, 0 failed;", message);

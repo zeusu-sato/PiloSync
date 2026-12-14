@@ -210,12 +210,25 @@ public class ConnectionTests
     }
 
     [Fact]
+    public void NetSendWritesHeaderAndBodySeparately()
+    {
+        using var channel = new ChunkChannel([], 1);
+        var payload = Enumerable.Range(0, 16190).Select(i => (byte)i).ToArray();
+        var net = new NetTransport(channel); net.Send(payload);
+        Assert.Equal(2, channel.Writes.Count);
+        Assert.Equal(NetCodec.Header(1, 0, payload.Length), channel.Writes[0]);
+        Assert.Equal(payload, channel.Writes[1]);
+        channel.Writes.Clear(); net.Send([]);
+        Assert.Single(channel.Writes);
+        Assert.Equal(NetCodec.Header(1, 0, 0), channel.Writes[0]);
+    }
+    [Fact]
     public void NetTransactionIncludesFeAndSkipsFf()
     {
         using var channel = new ChunkChannel(HandshakeBytes(0xfd).Concat(NetBytes(0xfd, [1])).Concat(NetBytes(0xfe, [2])).Concat(NetBytes(1, [3])).ToArray(), 99);
         var net = new NetTransport(channel); net.AcceptHandshake();
         foreach (byte expected in new byte[] { 0xfd, 0xfe, 1 })
-        { net.Send([7]); net.Receive(); Assert.Equal(expected, channel.Writes[^1][1]); }
+        { net.Send([7]); net.Receive(); Assert.Equal(expected, channel.Writes[^2][1]); }
     }
     [Fact]
     public void TracingShowsTransfersAndOmitsEmptyRead()
@@ -232,6 +245,7 @@ public class ConnectionTests
     {
         using var lower = new ChunkChannel(HandshakeBytes().Concat(NetBytes(99, Reply(0x2f))).ToArray(), 9);
         using var connection = PalmConnection.Accept(lower); connection.TryAbort();
-        Assert.Equal(Convert.FromHexString("0101000000062F0120020003"), lower.Writes[^1]);
+        Assert.Equal(Convert.FromHexString("010100000006"), lower.Writes[^2]);
+        Assert.Equal(Convert.FromHexString("2F0120020003"), lower.Writes[^1]);
     }
 }

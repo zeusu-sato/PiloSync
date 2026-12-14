@@ -6,6 +6,31 @@ namespace PiloSync.Core.Tests;
 
 public class DeviceInstallerTests
 {
+    [Theory]
+    [InlineData(33075, true)] [InlineData(542152, false)]
+    public void LargeRecordRespectsFreeMemory(uint free, bool skipped)
+    {
+        using var folder = new Folder(); string path = Path.Combine(folder.Path, "market.pdb");
+        var db = new PalmDbFile { Name = "Market", Type = "DATA", Creator = "TEST" };
+        foreach (int size in new[] { 2000, 2000, 16176, 136 }) db.Records.Add(new(0, 0, 0, new byte[size]));
+        byte[] data = Bytes(db); Assert.Equal(20424, data.Length); File.WriteAllBytes(path, data);
+        var memory = new byte[30]; System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(memory.AsSpan(24), free);
+        var fake = new Fake(req => req[0] switch { 0x16 => Reply(0x16, error: 5), 0x15 => Reply(0x15, memory), 0x2a or 0x19 => Reply(req[0]), 0x18 => Reply(0x18, [1]), 0x21 => Reply(0x21, [0, 0, 0, 1]), _ => throw new Exception("Unexpected request") });
+        var lines = new List<string>(); var result = DeviceInstaller.Run(new(fake), folder.Path, lines.Add);
+        Assert.Equal(skipped, result.Skipped!.Count == 1); Assert.Equal(skipped, File.Exists(path));
+        Assert.Equal(!skipped, result.Succeeded.Count == 1); Assert.Equal(!skipped, fake.Requests.Any(r => r[0] == 0x21));
+        if (skipped) Assert.DoesNotContain(fake.Requests, r => r[0] is 0x18 or 0x1a or 0x21);
+        Assert.Contains($"インストール前の空きメモリー：{free:N0} バイト", lines);
+    }
+    [Fact]
+    public void InitialFreeMemoryIsLoggedOnceBeforeWrites()
+    {
+        using var folder = new Folder(); foreach (string name in new[] { "a.pdb", "b.pdb" }) File.WriteAllBytes(Path.Combine(folder.Path, name), Bytes(Sample()));
+        var memory = new byte[30]; memory[24] = 1; var lines = new List<string>();
+        var fake = new Fake(req => { if (req[0] is 0x18 or 0x1a or 0x21) Assert.Single(lines, l => l.StartsWith("インストール前の空きメモリー：")); return req[0] switch { 0x16 => Reply(0x16, error: 5), 0x15 => Reply(0x15, memory), 0x18 => Reply(0x18, [1]), 0x1a or 0x19 or 0x1c or 0x1e => Reply(req[0]), 0x21 => Reply(0x21, [0, 0, 0, 1]), _ => throw new Exception("Unexpected request") }; });
+        Assert.Equal(2, DeviceInstaller.Run(new(fake), folder.Path, lines.Add).Succeeded.Count);
+        Assert.Single(lines, l => l == "インストール前の空きメモリー：16,777,216 バイト");
+    }
     [Fact]
     public void InsufficientMemoryRetainsFileAndSkipsCreate()
     {
