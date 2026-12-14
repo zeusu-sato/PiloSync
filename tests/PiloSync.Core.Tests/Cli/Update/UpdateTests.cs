@@ -183,4 +183,16 @@ public class UpdateTests
         Assert.Equal("v2026.1117a", fetcher.Baseline);
         Assert.Equal(0, installs);
     }
+
+    [Fact]
+    public async Task NewerTagIsInstalledAfterFailedTag()
+    {
+        var fetcher = new Fetcher { Result = new("v2026.1214m", "test", "staged") };
+        int installs = 0;
+        var result = await new UpdateScheduler(fetcher).CheckNowAsync("v2026.1214k", () => "v2026.1214l",
+            (_, _) => { installs++; return Task.FromResult(true); }, _ => { }, CancellationToken.None);
+        Assert.Equal("v2026.1214l", fetcher.Baseline);
+        Assert.Equal(ManualCheckResult.Installed, result);
+        Assert.Equal(1, installs);
+    }
 }

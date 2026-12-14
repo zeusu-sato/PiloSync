@@ -43,6 +43,13 @@ public static partial class TrayHost
     [DllImport("kernel32.dll")] private static extern bool FreeConsole();
     [DllImport("user32.dll")] private static extern IntPtr GetActiveWindow();
     public static bool IsRunning() { if (!Mutex.TryOpenExisting(MutexName, out var mutex)) return false; mutex.Dispose(); return true; }
+    private static bool AcquireMutex(Mutex mutex, bool created, bool updating)
+    {
+        if (created) return true;
+        if (!updating) return false;
+        try { return mutex.WaitOne(TimeSpan.FromSeconds(30)); }
+        catch (AbandonedMutexException) { return true; }
+    }
     public static void Notify(string title, string message)
     {
         ShowNotification(title, message, false);
@@ -57,6 +64,11 @@ public static partial class TrayHost
         FreeConsole();
         using var mutex = new Mutex(true, MutexName, out bool created);
         installFiles ??= [];
+        if (!created && installFiles.Length == 0)
+        {
+            try { created = AcquireMutex(mutex, false, UpdateHandover.ReadUpdatedFrom() is not null); }
+            catch (Exception ex) { Log(ex.ToString()); }
+        }
         if (!created && installFiles.Length > 0)
         {
             try { InstallPipe.Send(installFiles).GetAwaiter().GetResult(); return 0; }
@@ -270,7 +282,7 @@ public static partial class TrayHost
         });
         thread.SetApartmentState(ApartmentState.STA); thread.Start();
         bool mutexReleased = WaitHandle.WaitAny([releaseRequest, finished]) == 0;
-        if (mutexReleased) { mutex.ReleaseMutex(); released.Set(); }
+        if (mutexReleased) { mutex.ReleaseMutex(); mutex.Dispose(); released.Set(); }
         thread.Join();
         if (!mutexReleased) mutex.ReleaseMutex();
         return result;
