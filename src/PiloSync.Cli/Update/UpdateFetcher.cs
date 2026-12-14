@@ -42,7 +42,7 @@ public sealed class UpdateFetcher : IUpdateFetcher
         using var json = new MemoryStream();
         await CopyLimited(api.Content, json, 1024 * 1024, null, token);
         var release = ReleaseSelection.Select(Encoding.UTF8.GetString(json.ToArray()), currentTag);
-        if (release is null) { log($"更新の確認: 最新版です {currentTag}"); return null; }
+        if (release is null) return null;
         log($"更新の確認: 新しい版 {release.Tag}");
         ValidateUrl(release.Zip.Url);
         ValidateUrl(release.Checksums.Url);

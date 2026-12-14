@@ -113,4 +113,31 @@ public class LibUsbConnectionTests
         Assert.Equal(new byte[] { 3 }, api.Writes[1]);
         connection.Dispose(); connection.Dispose(); Assert.Equal(1, api.Closes); Assert.Equal(1, api.Releases);
     }
+    [Fact]
+    public void LargeWriteUsesBoundedChunks()
+    {
+        var api = new Fake(); using var connection = api.Connect();
+        foreach (int n in new[] { 4096, 4096, 4096, 3908 }) api.Transfers.Enqueue((0, n));
+        connection.Write(new byte[16196]);
+        Assert.Equal(new[] { 4096, 4096, 4096, 3908 }, api.Writes.Select(x => x.Length));
+        Assert.All(api.Timeouts, n => Assert.InRange(n, 1u, 5000u));
+    }
+    [Fact]
+    public void WriteTimeoutIncludesPartialTransfer()
+    {
+        var api = new Fake(); using var connection = api.Connect();
+        api.Transfers.Enqueue((0, 4096)); api.Transfers.Enqueue((-7, 123));
+        Assert.Contains("4219/16196 bytes sent", Assert.Throws<IOException>(() => connection.Write(new byte[16196])).Message);
+    }
+    [Fact]
+    public void WriteCalculationsBoundChunksAndDeadline()
+    {
+        Assert.Equal(4096, UsbByteChannel.WriteChunkLength(16196));
+        Assert.Equal(3908, UsbByteChannel.WriteChunkLength(3908));
+        Assert.Equal(5000, UsbByteChannel.WriteTimeout(0));
+        Assert.Equal(5000, UsbByteChannel.WriteTimeout(10000));
+        Assert.Equal(1, UsbByteChannel.WriteTimeout(14999));
+        Assert.Equal(0, UsbByteChannel.WriteTimeout(15000));
+        Assert.Equal("8192/16196 bytes sent", UsbByteChannel.WriteProgress(8192, 16196));
+    }
 }

@@ -19,7 +19,7 @@ static int Entry(string[] args)
             if (PiloSync.Cli.WindowlessProcess.GetConsoleWindow() != IntPtr.Zero) { PiloSync.Cli.WindowlessProcess.Start(Environment.ProcessPath ?? throw new InvalidOperationException("exe の場所が不明です"), args); return 0; }
             return PiloSync.Cli.TrayHost.Run((log, token) => ListenAll(log, token, baud, usbRead), PiloSync.Cli.CommandLine.ParseTrayInstall(args));
         }
-        catch (Exception ex) { Console.Error.WriteLine($"PiloSync: {ex.Message}"); return 1; }
+        catch (Exception ex) { PiloSync.Cli.TrayHost.Crash(ex); Console.Error.WriteLine($"PiloSync: {ex.Message}"); return 1; }
     }
 #else
     if (args.Length == 1 && args[0] == "--version") { Console.WriteLine($"PiloSync {typeof(PiloSync.Cli.CommandLine).Assembly.GetName().Version}"); return 0; }

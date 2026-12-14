@@ -96,8 +96,10 @@ public class UpdateTests
     {
         var fetcher = new Fetcher();
         int installs = 0;
-        var result = await new UpdateScheduler(fetcher).CheckNowAsync("v2026.1116a", () => "v2026.1117a", (_, _) => { installs++; return Task.FromResult(true); }, _ => { }, CancellationToken.None);
-        Assert.Equal(ManualCheckResult.Latest, result);
+        var messages = new List<string>();
+        var result = await new UpdateScheduler(fetcher).CheckNowAsync("v2026.1116a", () => "v2026.1117a", (_, _) => { installs++; return Task.FromResult(true); }, messages.Add, CancellationToken.None);
+        Assert.Equal(ManualCheckResult.Deferred, result);
+        Assert.Equal("更新の確認: v2026.1117a は入れ替えに失敗したため見送り中、現在 v2026.1116a", Assert.Single(messages));
         Assert.Equal("v2026.1117a", fetcher.Baseline);
         Assert.Equal(0, installs);
     }

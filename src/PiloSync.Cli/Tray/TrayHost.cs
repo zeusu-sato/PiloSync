@@ -48,7 +48,7 @@ public static partial class TrayHost
         ShowNotification(title, message, false);
     }
     private static void Log(string text) { try { lock (LogGate) { Directory.CreateDirectory(LogDirectory); File.AppendAllText(TodayLog, text + Environment.NewLine, new UTF8Encoding(false)); } } catch (Exception ex) { Crash(ex); } }
-    private static void Crash(Exception ex)
+    public static void Crash(Exception ex)
     {
         try { lock (LogGate) { Directory.CreateDirectory(LogDirectory); File.AppendAllText(Path.Combine(LogDirectory, $"crash-{DateTime.Now:yyyyMMdd-HHmmss}.log"), ex + Environment.NewLine, new UTF8Encoding(false)); } } catch { }
     }
@@ -62,7 +62,7 @@ public static partial class TrayHost
             try { InstallPipe.Send(installFiles).GetAwaiter().GetResult(); return 0; }
             catch (Exception ex) { Log(ex.ToString()); MessageBox.Show(ex.Message, Strings.Tray.InstallHandoffFailed, MessageBoxButtons.OK, MessageBoxIcon.Error); return 1; }
         }
-        if (!created) { try { using var signal = EventWaitHandle.OpenExisting(@"Local\PiloSync.Tray.Activate"); signal.Set(); } catch (WaitHandleCannotBeOpenedException) { } return 1; }
+        if (!created) { Log("常駐版の起動: 失敗 既に起動中です"); try { using var signal = EventWaitHandle.OpenExisting(@"Local\PiloSync.Tray.Activate"); signal.Set(); } catch (WaitHandleCannotBeOpenedException) { } return 1; }
         using var activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\PiloSync.Tray.Activate");
         int result = 0;
         using var releaseRequest = new ManualResetEvent(false);
@@ -206,6 +206,7 @@ public static partial class TrayHost
                     {
                         var result = await Task.Run(() => manualScheduler.CheckNowAsync(currentTag, () => settings.FailedTag, TryInstall, Log, checkStop.Token));
                         if (result == ManualCheckResult.Latest) Notify("PiloSync", Strings.Tray.UpToDate);
+                        else if (result == ManualCheckResult.Deferred) Notify("PiloSync", Strings.Tray.UpdateDeferred);
                         else if (result == ManualCheckResult.Failed) Notify("PiloSync", Strings.Tray.UpdateCheckFailed);
                     }
                     finally { manualUpdateStop = null; manualUpdate.Enabled = true; }

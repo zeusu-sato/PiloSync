@@ -44,7 +44,16 @@ public sealed class UpdateScheduler(
             string? failed = failedTag();
             string baseline = ReleaseSelection.IsTag(failed) && string.CompareOrdinal(failed, currentTag) > 0 ? failed! : currentTag;
             staged = await fetcher.FetchAsync(baseline, log, token);
-            if (staged is null || string.CompareOrdinal(staged.Tag, baseline) <= 0) return ManualCheckResult.Latest;
+            if (staged is null || string.CompareOrdinal(staged.Tag, baseline) <= 0)
+            {
+                if (baseline != currentTag)
+                {
+                    log($"更新の確認: {baseline} は入れ替えに失敗したため見送り中、現在 {currentTag}");
+                    return ManualCheckResult.Deferred;
+                }
+                log($"更新の確認: 最新版です {currentTag}");
+                return ManualCheckResult.Latest;
+            }
             while (!token.IsCancellationRequested && enabled())
             {
                 try
@@ -74,4 +83,4 @@ public sealed class UpdateScheduler(
     }
 }
 
-public enum ManualCheckResult { Latest, Installed, Failed, Busy, Cancelled }
+public enum ManualCheckResult { Latest, Deferred, Installed, Failed, Busy, Cancelled }

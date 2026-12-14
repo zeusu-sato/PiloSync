@@ -139,18 +139,21 @@ public sealed class LibUsbConnection : IByteChannel
         lock (gate)
         {
             ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
-            long deadline = Environment.TickCount64 + 5000;
-            while (!data.IsEmpty)
+            long started = Environment.TickCount64;
+            int sent = 0, total = data.Length;
+            while (sent < total)
             {
                 ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
-                int remaining = (int)Math.Max(0, deadline - Environment.TickCount64);
-                if (remaining == 0) throw new IOException("LIBUSB_ERROR_TIMEOUT");
-                var bytes = data.ToArray();
-                int result = api.BulkTransfer(handle, output, bytes, bytes.Length, out int count, (uint)remaining);
+                int timeout = UsbByteChannel.WriteTimeout(Environment.TickCount64 - started);
+                if (timeout == 0) throw new IOException($"LIBUSB_ERROR_TIMEOUT: {UsbByteChannel.WriteProgress(sent, total)}");
+                var bytes = data.Slice(sent, UsbByteChannel.WriteChunkLength(total - sent)).ToArray();
+                int result = api.BulkTransfer(handle, output, bytes, bytes.Length, out int count, (uint)timeout);
                 log?.Invoke($"bulk OUT: {api.ErrorName(result)} bytes={count}");
+                if (count < 0 || count > bytes.Length) throw new IOException("invalid bulk write count");
+                sent += count;
+                if (result == -7) throw new IOException($"{api.ErrorName(result)}: {UsbByteChannel.WriteProgress(sent, total)}");
                 if (result < 0) throw new IOException(api.ErrorName(result));
-                if (count <= 0 || count > data.Length) throw new IOException("bulk write made no progress");
-                data = data[count..];
+                if (count == 0) throw new IOException("bulk write made no progress");
             }
         }
     }

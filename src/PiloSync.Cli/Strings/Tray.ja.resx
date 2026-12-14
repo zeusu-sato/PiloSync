@@ -31,6 +31,7 @@
   <data name="MenuAutoUpdate" xml:space="preserve"><value>自動アップデート</value></data>
   <data name="AutoUpdateTip" xml:space="preserve"><value>GitHub の Releases から新しい版を入れます</value></data>
   <data name="MenuCheckUpdate" xml:space="preserve"><value>アップデートの確認</value></data>
+  <data name="UpdateDeferred" xml:space="preserve"><value>更新に失敗したため見送り中</value></data>
   <data name="UpToDate" xml:space="preserve"><value>最新版です</value></data>
   <data name="UpdateCheckFailed" xml:space="preserve"><value>アップデートの確認に失敗しました</value></data>
   <data name="StartupFailed" xml:space="preserve"><value>自動起動の設定に失敗しました：{0}</value></data>

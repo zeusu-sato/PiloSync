@@ -99,6 +99,17 @@ public class DeviceInstallerTests
         Assert.Contains(log,s=>s.Contains("インストール中断 a.prc: Resource 2/3: resource timeout"));
     }
     [Fact]
+    public void CommunicationFailureRetainsFileAndDoesNotDeletePartialDb()
+    {
+        using var folder = new Folder(); var sample = Sample();
+        string path = System.IO.Path.Combine(folder.Path, "a.pdb"); File.WriteAllBytes(path, Bytes(sample));
+        var log = new List<string>();
+        var fake = new Fake(req => req[0] switch { 0x16 => Reply(0x16, error: 5), 0x15 => Reply(0x15, error: 13), 0x18 => Reply(0x18, [1]), 0x1c or 0x1e => Reply(req[0]), 0x21 => throw new IOException("disconnected"), _ => throw new Exception("Unexpected request") });
+        Assert.Throws<IOException>(() => DeviceInstaller.Run(new(fake), folder.Path, log.Add));
+        Assert.True(File.Exists(path)); Assert.DoesNotContain(fake.Requests, r => r[0] is 0x19 or 0x1a);
+        Assert.Contains($"途中まで書いた DB が端末に残っている可能性: {sample.Name} / 次回の HotSync で入れ直します", log);
+    }
+    [Fact]
     public void InstallerCachesDbListAndDeletesEarlierInstallWithSameName()
     {
         using var folder = new Folder(); var sample = Sample(); sample.Attributes |= 0x20;

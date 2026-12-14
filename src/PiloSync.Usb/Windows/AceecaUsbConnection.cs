@@ -154,11 +154,19 @@ public sealed class AceecaUsbConnection : PiloSync.Transport.IByteChannel
             ObjectDisposedException.ThrowIf(disposed != 0, this);
             try
             {
-                while (!data.IsEmpty)
+                int sent = 0, total = data.Length;
+                long started = Environment.TickCount64;
+                while (sent < total)
                 {
-                    int count = Native.Request(output!, null, data.ToArray(), data.Length, 5000, true, log).Length;
+                    int timeout = UsbByteChannel.WriteTimeout(Environment.TickCount64 - started);
+                    if (timeout == 0) throw Native.Error($"WriteFile timeout: {UsbByteChannel.WriteProgress(sent, total)}", 1460);
+                    int length = UsbByteChannel.WriteChunkLength(total - sent);
+                    int count;
+                    try { count = Native.Request(output!, null, data.Slice(sent, length).ToArray(), length, timeout, true, log).Length; }
+                    catch (IOException ex) when (ex.InnerException is System.ComponentModel.Win32Exception { NativeErrorCode: 1460 })
+                    { throw new IOException($"WriteFile timeout: {UsbByteChannel.WriteProgress(sent, total)}; {ex.Message}", ex); }
                     if (count == 0) throw new IOException("WriteFile: zero-byte write");
-                    data = data[count..];
+                    sent += count;
                 }
             }
             catch { Dispose(); throw; }

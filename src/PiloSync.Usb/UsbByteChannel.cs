@@ -7,6 +7,10 @@ namespace PiloSync.Usb;
 // Owns the lower channel. Read packet-aligned chunks and retain excess bytes.
 public sealed class UsbByteChannel : IByteChannel
 {
+    internal const int WriteChunkSize = 4096, WriteSliceMs = 5000, WriteTotalMs = 15000;
+    internal static int WriteChunkLength(int remaining) => Math.Min(remaining, WriteChunkSize);
+    internal static int WriteTimeout(long elapsedMs) => (int)Math.Clamp(WriteTotalMs - elapsedMs, 0, WriteSliceMs);
+    internal static string WriteProgress(int sent, int total) => $"{sent}/{total} bytes sent";
     private readonly IByteChannel connection;
     private readonly object gate = new();
     private readonly byte[] buffer = new byte[65536];

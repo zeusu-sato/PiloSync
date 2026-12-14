@@ -10,15 +10,19 @@ public interface IUpdateHandoverPlatform
     void ClearUpdatedFrom();
     void SetFailedTag(string tag);
     object StartTray(string folder);
-    bool WaitReady(object process, TimeSpan timeout);
+    ReadyResult WaitReady(object process, TimeSpan timeout);
     void Stop(object process);
     void Restore(string folder);
 }
+
+public enum ReadyStatus { Ready, Timeout, Exited }
+public readonly record struct ReadyResult(ReadyStatus Status, int ExitCode = 0);
 
 public sealed class UpdateHandover(IUpdateHandoverPlatform? platform = null)
 {
     private readonly IUpdateHandoverPlatform platform = platform ?? new WindowsUpdateHandoverPlatform();
     private const string RegistryPath = @"Software\PiloSync";
+    private const int ReadyTimeoutSeconds = 180;
     private const string ReadyName = @"Local\PiloSync.Tray.Ready";
 
     // 呼び出し側は Mutex を解放してから呼び出す。
@@ -30,12 +34,16 @@ public sealed class UpdateHandover(IUpdateHandoverPlatform? platform = null)
             platform.ResetReady();
             platform.SetUpdatedFrom(oldTag);
             process = platform.StartTray(folder);
-            if (platform.WaitReady(process, TimeSpan.FromSeconds(60)))
+            var ready = platform.WaitReady(process, TimeSpan.FromSeconds(ReadyTimeoutSeconds));
+            if (ready.Status == ReadyStatus.Ready)
             {
                 log($"更新の入れ替え: 成功 {oldTag} → {staged.Tag}");
                 UpdateScheduler.Cleanup(staged);
                 return true;
             }
+            log(ready.Status == ReadyStatus.Exited
+                ? $"更新の入れ替え: 新しい版が終了しました 終了コード {ready.ExitCode}"
+                : $"更新の入れ替え: 新しい版が {ReadyTimeoutSeconds} 秒以内に準備完了を知らせませんでした");
         }
         catch (Exception ex) { log($"更新の入れ替え: {ex.Message}"); }
         if (process is not null)
@@ -98,16 +106,17 @@ public sealed class UpdateHandover(IUpdateHandoverPlatform? platform = null)
             PrepareTrayEnvironment(info);
             return Process.Start(info) ?? throw new InvalidOperationException("Process start failed");
         }
-        public bool WaitReady(object process, TimeSpan timeout)
+        public ReadyResult WaitReady(object process, TimeSpan timeout)
         {
             var p = (Process)process;
             var watch = Stopwatch.StartNew();
             while (watch.Elapsed < timeout)
             {
-                if (ready!.WaitOne(TimeSpan.FromMilliseconds(100))) return true;
-                if (p.HasExited) return false;
+                if (ready!.WaitOne(TimeSpan.FromMilliseconds(100))) return new(ReadyStatus.Ready);
+                if (p.HasExited) return new(ReadyStatus.Exited, p.ExitCode);
             }
-            return ready!.WaitOne(0);
+            if (ready!.WaitOne(0)) return new(ReadyStatus.Ready);
+            return p.HasExited ? new(ReadyStatus.Exited, p.ExitCode) : new(ReadyStatus.Timeout);
         }
         public void Stop(object process)
         {

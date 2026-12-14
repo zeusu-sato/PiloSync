@@ -31,6 +31,7 @@
   <data name="MenuAutoUpdate" xml:space="preserve"><value>Automatic Updates</value></data>
   <data name="AutoUpdateTip" xml:space="preserve"><value>Installs new versions from GitHub Releases</value></data>
   <data name="MenuCheckUpdate" xml:space="preserve"><value>Check for Updates</value></data>
+  <data name="UpdateDeferred" xml:space="preserve"><value>Update deferred after failure.</value></data>
   <data name="UpToDate" xml:space="preserve"><value>PiloSync is up to date.</value></data>
   <data name="UpdateCheckFailed" xml:space="preserve"><value>Update check failed.</value></data>
   <data name="StartupFailed" xml:space="preserve"><value>Couldn't change the startup setting: {0}</value></data>

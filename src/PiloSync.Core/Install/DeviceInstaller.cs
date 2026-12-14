@@ -78,7 +78,7 @@ public static class DeviceInstaller
                     resetRequired |= (file.Attributes & 0x0020) != 0;
                     databases.Add(new(file.Name, file.Type, file.Creator, attributes, file.Version, file.ModificationNumber, file.Modified, 0));
                 }
-                catch (Exception ex) when (ex is not DlpException) { if (createAttempted) log($"途中まで書いた DB が端末に残っている可能性: {file.Name}"); log($"インストール中断 {filename}: {stage}: {ex.Message}"); throw; }
+                catch (Exception ex) when (ex is not DlpException) { if (createAttempted) log($"途中まで書いた DB が端末に残っている可能性: {file.Name} / 次回の HotSync で入れ直します"); log($"インストール中断 {filename}: {stage}: {ex.Message}"); throw; }
                 catch (DlpException ex)
                 {
                     failed.Add(filename); log($"インストール失敗 {filename}: {ex.Message}");
