@@ -87,7 +87,7 @@ public sealed class UsbDriverInstaller
             { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
             int code = start(info);
             log($"USB ドライバーの導入: 終了コード {code}");
-            return code is 0 or 3010 or 1641 or 259 ? UsbDriverResult.Installed : UsbDriverResult.InstallFailed;
+            return code is 0 or 3010 or 1641 ? UsbDriverResult.Installed : UsbDriverResult.InstallFailed;
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { log("USB ドライバーの導入はキャンセルされました"); return UsbDriverResult.Cancelled; }
         catch (Exception ex) { log($"USB ドライバーの導入に失敗しました: {ex.Message}"); return UsbDriverResult.InstallFailed; }

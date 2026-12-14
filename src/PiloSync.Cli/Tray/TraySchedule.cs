@@ -31,11 +31,11 @@ public static partial class TrayHost
             var form = new ScheduleForm { Text = Strings.Schedule.Title, ClientSize = new(610, 260), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen };
             var userLabel = new Label { Text = Strings.Schedule.Users, Location = new(12, 12), AutoSize = true };
             var users = new CheckedListBox { Enabled = accounts.Length > 0, Location = new(12, 36), Size = new(180, 170), CheckOnClick = true };
-            var grid = new DataGridView { Location = new(202, 36), Size = new(396, 170), AllowUserToAddRows = false, AllowUserToDeleteRows = false, AllowUserToResizeColumns = false, AllowUserToResizeRows = false, RowHeadersVisible = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, ScrollBars = ScrollBars.Vertical, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill };
+            var grid = new DataGridView { Enabled = accounts.Length > 0, Location = new(202, 36), Size = new(396, 170), AllowUserToAddRows = false, AllowUserToDeleteRows = false, AllowUserToResizeColumns = false, AllowUserToResizeRows = false, RowHeadersVisible = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, ScrollBars = ScrollBars.Vertical, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill };
             grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = Strings.Schedule.Time, ReadOnly = true, FillWeight = 150, SortMode = DataGridViewColumnSortMode.NotSortable });
             foreach (string name in Strings.Schedule.Weekdays.Split(','))
                 grid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = name, SortMode = DataGridViewColumnSortMode.NotSortable });
-            var picker = new DateTimePicker { Location = new(202, 220), Size = new(96, 27), Format = DateTimePickerFormat.Custom, CustomFormat = "H:mm", ShowUpDown = true, Value = DateTime.Today };
+            var picker = new DateTimePicker { Location = new(202, 220), Size = new(96, 27), Format = DateTimePickerFormat.Custom, CustomFormat = "H:mm", ShowUpDown = true, Enabled = accounts.Length > 0, Value = DateTime.Today.AddHours(DateTime.Now.Hour + 1) };
             var add = new Button { Text = Strings.Schedule.Add, Location = new(308, 218), Size = new(60, 30) };
             var remove = new Button { Text = Strings.Tray.Delete, Location = new(378, 218), Size = new(60, 30), Enabled = false };
             var close = new Button { Text = Strings.Schedule.Close, Location = new(518, 218), Size = new(80, 30) };
@@ -69,8 +69,8 @@ public static partial class TrayHost
                     }
                     grid.ClearSelection();
                     foreach (DataGridViewRow row in grid.Rows) if (row.Tag is int valueMinutes && valueMinutes == selected) { row.Selected = true; grid.CurrentCell = row.Cells[0]; break; }
-                    remove.Enabled = grid.SelectedRows.Count > 0;
-                    add.Enabled = days.Any(day => value.Times.Count(t => t.Days.Contains(day)) < HotSyncSchedule.MaxTimes);
+                    remove.Enabled = accounts.Length > 0 && grid.SelectedRows.Count > 0;
+                    add.Enabled = accounts.Length > 0 && days.Any(day => value.Times.Count(t => t.Days.Contains(day)) < HotSyncSchedule.MaxTimes);
                 }
                 finally { refreshing = false; }
             }
@@ -110,7 +110,7 @@ public static partial class TrayHost
                 if (index >= 0 && users.GetItemCheckState(index) == CheckState.Indeterminate) tip.Show(Strings.Schedule.InheritTip, users, e.X, e.Y + 20, 3000);
             };
             users.MouseLeave += (_, _) => { hoverIndex = -1; tip.Hide(users); };
-            grid.SelectionChanged += (_, _) => { if (!refreshing) remove.Enabled = grid.SelectedRows.Count > 0; };
+            grid.SelectionChanged += (_, _) => { if (!refreshing) remove.Enabled = accounts.Length > 0 && grid.SelectedRows.Count > 0; };
             grid.CurrentCellDirtyStateChanged += (_, _) => { if (grid.IsCurrentCellDirty) grid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
             grid.CellValueChanged += (_, e) =>
             {
@@ -150,7 +150,7 @@ public static partial class TrayHost
             remove.Click += (_, _) => { int? selected = SelectedMinutes(); if (selected is int minutes) Save(current => current with { Times = current.Times.Where(t => t.Minutes != minutes).ToArray() }, null); };
             form.MouseMove += (_, e) =>
             {
-                bool over = !add.Enabled && add.Bounds.Contains(e.Location);
+                bool over = accounts.Length > 0 && !add.Enabled && add.Bounds.Contains(e.Location);
                 if (over == tipped) return;
                 tipped = over;
                 if (over) tip.Show(Strings.Schedule.MaxTip, form, add.Right, add.Bottom); else tip.Hide(form);

@@ -74,7 +74,7 @@ public static partial class TrayHost
             }
             catch (Exception ex) { Log(ex.ToString()); install.DropDownItems.Clear(); backup.DropDownItems.Clear(); }
         };
-        tray.MouseUp += (_, e) => { if (e.Button != MouseButtons.Left || menu.Visible) return; var show = typeof(NotifyIcon).GetMethod("ShowContextMenu", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic); if (show is not null) show.Invoke(tray, null); else { SetForegroundWindow(menu.Handle); menu.Show(Cursor.Position); } };
+        tray.MouseUp += (_, e) => { if (e.Button != MouseButtons.Left || menu.Visible) return; SetForegroundWindow(menu.Handle); menu.Show(Cursor.Position); };
         var restore = new ToolStripMenuItem(Strings.Tray.SwitchBack);
         var separator = new ToolStripSeparator();
         menu.Items.Insert(menu.Items.IndexOf(pause), separator);

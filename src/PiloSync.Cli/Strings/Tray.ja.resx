@@ -20,7 +20,7 @@
   <data name="MenuAssocRemove" xml:space="preserve"><value>prc・pdb を開くアプリから PiloSync の登録を外す</value></data>
   <data name="ExeNotFound" xml:space="preserve"><value>同じフォルダに PiloSync.exe が見つかりません。</value></data>
   <data name="RegistryOpenFailed" xml:space="preserve"><value>レジストリを開けません。</value></data>
-  <data name="AssocRegistered" xml:space="preserve"><value>登録しました。prc を右クリック → プログラムから開く → 別のプログラムを選択 で PiloSync を選び、常に使う を押してください。</value></data>
+  <data name="AssocRegistered" xml:space="preserve"><value>登録しました。prc と pdb のそれぞれのファイルを右クリック → プログラムから開く → 別のプログラムを選択 で PiloSync を選び、常に使う を押してください。</value></data>
   <data name="AssocRegisterFailed" xml:space="preserve"><value>登録できません</value></data>
   <data name="AssocRemoved" xml:space="preserve"><value>開くアプリから PiloSync の登録を外しました。</value></data>
   <data name="AssocRemoveFailed" xml:space="preserve"><value>登録を外せません</value></data>

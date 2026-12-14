@@ -20,7 +20,7 @@
   <data name="MenuAssocRemove" xml:space="preserve"><value>Stop Opening prc and pdb Files with PiloSync</value></data>
   <data name="ExeNotFound" xml:space="preserve"><value>PiloSync.exe isn't in the same folder.</value></data>
   <data name="RegistryOpenFailed" xml:space="preserve"><value>Can't open the registry.</value></data>
-  <data name="AssocRegistered" xml:space="preserve"><value>Registered. Right-click a prc file, choose Open with &gt; Choose another app, select PiloSync, then click Always.</value></data>
+  <data name="AssocRegistered" xml:space="preserve"><value>Registered. For each prc and pdb file type, right-click a file, choose Open with &gt; Choose another app, select PiloSync, then click Always.</value></data>
   <data name="AssocRegisterFailed" xml:space="preserve"><value>Can't register</value></data>
   <data name="AssocRemoved" xml:space="preserve"><value>PiloSync was removed from the apps that open these files.</value></data>
   <data name="AssocRemoveFailed" xml:space="preserve"><value>Can't unregister</value></data>

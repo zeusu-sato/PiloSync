@@ -25,7 +25,7 @@ public class ScheduleFormTests
         try
         {
             int notifications = 0, closed = 0;
-            using var form = TrayHost.CreateScheduleForm(Path.Combine(dir, "schedule.json"), [], () => notifications++);
+            using var form = TrayHost.CreateScheduleForm(Path.Combine(dir, "schedule.json"), ["Vx"], () => notifications++);
             form.Show();
             var close = Assert.IsType<Button>(form.CancelButton);
             var add = Assert.IsType<Button>(form.AcceptButton);
@@ -45,7 +45,7 @@ public class ScheduleFormTests
     public void EscapeClosesWithGridOrPickerFocused(bool pickerFocused) => RunSta(() =>
     {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString(), "schedule.json");
-        using var form = TrayHost.CreateScheduleForm(path, [], () => { });
+        using var form = TrayHost.CreateScheduleForm(path, ["Vx"], () => { });
         form.Show();
         Control control = pickerFocused ? form.Controls.OfType<DateTimePicker>().Single() : form.Controls.OfType<DataGridView>().Single();
         form.ActiveControl = control;
@@ -68,6 +68,9 @@ public class ScheduleFormTests
         var labels = form.Controls.OfType<Label>().Where(label => label.ForeColor == SystemColors.GrayText).ToArray();
         Assert.Equal(hasAccount ? 0 : 1, labels.Length);
         if (!hasAccount) Assert.True(labels[0].Visible);
+        Assert.Equal(hasAccount, form.Controls.OfType<DateTimePicker>().Single().Enabled);
+        Assert.Equal(hasAccount, form.Controls.OfType<DataGridView>().Single().Enabled);
+        Assert.Equal(hasAccount, ((Button)form.AcceptButton!).Enabled);
         form.Close();
     });
 }

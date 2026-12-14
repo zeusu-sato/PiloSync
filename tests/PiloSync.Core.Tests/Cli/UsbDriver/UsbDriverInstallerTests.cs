@@ -48,7 +48,7 @@ public sealed class UsbDriverInstallerTests : IDisposable
     }
     [Theory]
     [InlineData(0, UsbDriverResult.Installed)] [InlineData(3010, UsbDriverResult.Installed)]
-    [InlineData(1641, UsbDriverResult.Installed)] [InlineData(259, UsbDriverResult.Installed)]
+    [InlineData(1641, UsbDriverResult.Installed)] [InlineData(259, UsbDriverResult.InstallFailed)]
     [InlineData(1, UsbDriverResult.InstallFailed)]
     public async Task ExtractsOnlyRequiredFilesAndChecksExitCode(int code, UsbDriverResult expected)
     {

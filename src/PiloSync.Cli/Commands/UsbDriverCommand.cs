@@ -22,7 +22,7 @@ public static class UsbDriverCommand
         _ => throw new ArgumentOutOfRangeException(nameof(result))
     };
 
-    private static void ShowSetupResult(UsbDriverResult result)
+    public static void ShowSetupResult(UsbDriverResult result)
     {
         using var owner = new Form { TopMost = true, ShowInTaskbar = false, StartPosition = FormStartPosition.Manual, Location = new(-32000, -32000), Size = new(1, 1) };
         owner.Show();

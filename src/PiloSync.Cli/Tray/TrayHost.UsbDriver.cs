@@ -131,14 +131,14 @@ public static partial class TrayHost
                 DriverState.Finish(result == UsbDriverResult.Installed);
                 Update();
                 if (result == UsbDriverResult.Installed) Notify(Strings.Tray.UsbTitle, Strings.Tray.UsbSuccess);
-                else if (result == UsbDriverResult.Cancelled) Notify(Strings.Tray.UsbTitle, Strings.Setup.UsbCancelled);
+                else if (result == UsbDriverResult.Cancelled) UsbDriverCommand.ShowSetupResult(result);
                 else if (result is UsbDriverResult.DownloadFailed or UsbDriverResult.InstallFailed)
                 {
-                    Notify(Strings.Tray.UsbTitle, result == UsbDriverResult.DownloadFailed ? Strings.Tray.UsbDownloadFailed : Strings.Tray.UsbInstallFailed);
+                    UsbDriverCommand.ShowSetupResult(result);
                     open(UsbDriverInstaller.GuideUrl);
                 }
             }
-            catch (Exception ex) { DriverState.Finish(false); Update(); Log(ex.ToString()); Notify(Strings.Tray.UsbTitle, Strings.Tray.UsbInstallFailed); open(UsbDriverInstaller.GuideUrl); }
+            catch (Exception ex) { DriverState.Finish(false); Update(); Log(ex.ToString()); UsbDriverCommand.ShowSetupResult(UsbDriverResult.InstallFailed); open(UsbDriverInstaller.GuideUrl); }
         }
         item.Click += (_, _) => Install();
         tray.BalloonTipClicked += (_, _) => { if (lastNotificationWasDriver) { lastNotificationWasDriver = false; Install(); } else if (lastNotificationWasMemoryIntegrity) { lastNotificationWasMemoryIntegrity = false; ShowMemorySettings(); } };
