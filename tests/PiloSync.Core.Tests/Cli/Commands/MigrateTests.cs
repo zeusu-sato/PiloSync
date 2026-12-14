@@ -15,6 +15,7 @@ internal sealed class FakePalmRegistry : IPalmRegistry
     public void WriteInstallFlags(uint id, uint flags) { if (Flags.ContainsKey(id)) Flags[id] = flags; }
 }
 
+#if WINDOWS
 [Collection("Accounts")]
 public sealed class MigrateTests : IDisposable
 {
@@ -140,3 +141,5 @@ public sealed class MigrateTests : IDisposable
         reg.Flags[1] = 1; PalmRegistryOperations.CompleteInstall(reg, 1, Source); Assert.Equal(0u, reg.Flags[1]);
     }
 }
+
+#endif

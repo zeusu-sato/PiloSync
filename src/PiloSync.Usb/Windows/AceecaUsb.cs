@@ -4,8 +4,6 @@ using System.Text.RegularExpressions;
 
 namespace PiloSync.Usb;
 
-public sealed record UsbDeviceInfo(string DevicePath, ushort Vid, ushort Pid, string ModelName, string InstanceId);
-
 public static class AceecaUsb
 {
     public static IReadOnlyList<UsbDeviceInfo> Enumerate()
@@ -45,7 +43,7 @@ public static class AceecaUsb
                         var id = new StringBuilder(1024);
                         if (!Native.SetupDiGetDeviceInstanceIdW(set, ref info, id, id.Capacity, out _))
                             throw Native.Error("SetupDiGetDeviceInstanceId", Marshal.GetLastWin32Error());
-                        devices.TryAdd(id.ToString(), new(path, vid, pid, GuessModel(vid, pid), id.ToString()));
+                        devices.TryAdd(id.ToString(), new(path, vid, pid, UsbModels.GuessModel(vid, pid), id.ToString()));
                     }
                     finally { Marshal.FreeHGlobal(detail); }
                 }
@@ -55,13 +53,4 @@ public static class AceecaUsb
         return devices.Values.ToArray();
     }
 
-    public static string GuessModel(ushort vid, ushort pid) => (vid, pid) switch
-    {
-        (0x082D, 0x0100) => "Visor Deluxe / Platinum / Prism (推定)",
-        (0x0830, 0x0003) => "m515 (対象機種内の推定)",
-        (0x0830, 0x0050) => "m130 (対象機種内の推定)",
-        (0x0830, 0x0060) => "Tungsten C (対象機種内の推定)",
-        (0x0830, 0x0061) => "Z22 (対象機種内の推定)",
-        _ => "Palm / Handspring (機種未確定)"
-    };
 }

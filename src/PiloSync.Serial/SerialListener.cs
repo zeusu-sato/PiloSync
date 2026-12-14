@@ -9,7 +9,7 @@ public static class SerialPorts
     // Enumeration only: never opens a COM port or modifies the registry.
     public static IReadOnlyList<SerialPortInfo> List()
     {
-        var names = SerialPort.GetPortNames().Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var names = PortNames();
         var details = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (OperatingSystem.IsWindows()) ReadFriendlyNames(details);
         return names.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Select(n =>
@@ -18,6 +18,9 @@ public static class SerialPorts
             return new SerialPortInfo(n, friendly, friendly.Contains("CH340", StringComparison.OrdinalIgnoreCase) || friendly.Contains("CH341", StringComparison.OrdinalIgnoreCase));
         }).ToArray();
     }
+    internal static string[] PortNames() => OperatingSystem.IsMacOS()
+        ? Directory.GetFiles("/dev", "cu.*")
+        : SerialPort.GetPortNames().Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private static void ReadFriendlyNames(Dictionary<string, string> result)
     {
@@ -58,7 +61,7 @@ public sealed class SerialListener(Action<string> log, Action<PalmConnection, st
             while (!cancellation.IsCancellationRequested)
             {
                 string[] names;
-                try { names = selected?.Distinct(StringComparer.OrdinalIgnoreCase).ToArray() ?? SerialPort.GetPortNames().Distinct(StringComparer.OrdinalIgnoreCase).ToArray(); }
+                try { names = selected?.Distinct(StringComparer.OrdinalIgnoreCase).ToArray() ?? SerialPorts.PortNames(); }
                 catch (Exception ex) { log($"ポート一覧の取得失敗: {ex.Message}"); cancellation.WaitHandle.WaitOne(3000); continue; }
                 foreach (var name in workers.Keys.Except(names, StringComparer.OrdinalIgnoreCase).ToArray())
                 {
@@ -94,12 +97,12 @@ public sealed class SerialListener(Action<string> log, Action<PalmConnection, st
                 messages.BeginAttempt();
                 try
                 {
-                    using var channel = new SerialChannel(name, messages.Information, null, message =>
+                    using PiloSync.Transport.IByteChannel channel = OperatingSystem.IsWindows() ? new SerialChannel(name, messages.Information, null, message =>
                     {
                         string stage = message.Split(':', 2)[0];
                         if (settingsErrors.GetValueOrDefault(stage) != message) messages.Setting(message);
                         settingsErrors[stage] = message;
-                    }, messages.Listening);
+                    }, messages.Listening) : new UnixSerialChannel(name, messages.Listening);
                     using var close = cancellation.Register(() => { try { channel.Dispose(); } catch (IOException) { } });
                     using var connection = PalmConnection.Accept(channel, baud, cancellation);
                     // Reset only after a handshake: CH340 may open fine and then fail every ReadFile.

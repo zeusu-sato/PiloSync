@@ -18,10 +18,13 @@ public static class UsbDriverDetection
             d.ProblemCode is 39 or 52).ToArray() : [];
 
     public static bool MemoryIntegrityEnabled() =>
-        Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0) is int value && value == 1;
+        OperatingSystem.IsWindows() && Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0) is int value && value == 1;
 
-    public static IReadOnlyList<UsbDriverDevice> Enumerate()
+    public static IReadOnlyList<UsbDriverDevice> Enumerate() => Enumerate(out _);
+
+    public static IReadOnlyList<UsbDriverDevice> Enumerate(out int total)
     {
+        total = 0;
         var devices = new List<UsbDriverDevice>();
         IntPtr set = Native.SetupDiGetClassDevsAll(IntPtr.Zero, "USB", IntPtr.Zero, 0x6);
         if (set == new IntPtr(-1)) throw Native.Error("SetupDiGetClassDevs", Marshal.GetLastWin32Error());
@@ -36,6 +39,7 @@ public static class UsbDriverDetection
                     if (error == 259) break;
                     throw Native.Error("SetupDiEnumDeviceInfo", error);
                 }
+                total++;
                 var id = new StringBuilder(1024);
                 if (!Native.SetupDiGetDeviceInstanceIdW(set, ref info, id, id.Capacity, out _))
                     throw Native.Error("SetupDiGetDeviceInstanceId", Marshal.GetLastWin32Error());

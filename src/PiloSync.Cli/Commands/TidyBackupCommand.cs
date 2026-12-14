@@ -10,7 +10,10 @@ public static class TidyBackupCommand
         var options = CommandLine.ParseTidyBackup(args);
         using var file = options.LogPath == null ? null : new StreamWriter(options.LogPath, true, new UTF8Encoding(false));
         void Log(string line) { output.WriteLine(line); file?.WriteLine(line); file?.Flush(); }
-        if (!options.DryRun && (isRunning ?? TrayHost.IsRunning)()) { Log("常駐の PiloSync が動いています。トレイから終了してから実行してください（--dry-run は常駐中でも使えます）"); return 1; }
+#if WINDOWS
+        isRunning ??= TrayHost.IsRunning;
+#endif
+        if (!options.DryRun && (isRunning?.Invoke() ?? false)) { Log("常駐の PiloSync が動いています。トレイから終了してから実行してください（--dry-run は常駐中でも使えます）"); return 1; }
         string path = InitialSetup.Ensure(registry, localAppData ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log);
         if (!File.Exists(Path.Combine(path, "users.dat"))) throw new ArgumentException($"users.dat not found: {path}");
         var store = new AccountStore(path);

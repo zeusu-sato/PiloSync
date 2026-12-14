@@ -8,6 +8,7 @@ return Entry(args);
 
 static int Entry(string[] args)
 {
+#if WINDOWS
     if (args.Length == 1 && args[0] == "--version") { Console.WriteLine($"PiloSync {PiloSync.Cli.TrayHost.Version}"); return 0; }
     if (PiloSync.Cli.CommandLine.Classify(args) == PiloSync.Cli.CommandKind.Tray)
     {
@@ -20,12 +21,18 @@ static int Entry(string[] args)
         }
         catch (Exception ex) { Console.Error.WriteLine($"PiloSync: {ex.Message}"); return 1; }
     }
+#else
+    if (args.Length == 1 && args[0] == "--version") { Console.WriteLine($"PiloSync {typeof(PiloSync.Cli.CommandLine).Assembly.GetName().Version}"); return 0; }
+    if (args.Length > 0 && args[0] is "tray" or "install-usb-driver" or "install-startup" or "uninstall-startup" or "migrate" or "serial-diag") { Console.Error.WriteLine("このコマンドは Windows 専用です"); return 1; }
+    if (args.Length == 0) args = ["--help"];
+#endif
     Console.OutputEncoding = Encoding.UTF8;
     var kind = PiloSync.Cli.CommandLine.Classify(args);
     if (kind is PiloSync.Cli.CommandKind.Help or PiloSync.Cli.CommandKind.Unknown) { PiloSync.Cli.CommandLine.Usage(Console.Out); return kind == PiloSync.Cli.CommandKind.Help ? 0 : 1; }
     return Run(args);
 }
 
+#if WINDOWS
 static async Task ListenAll(Action<string> log, CancellationToken token, int baud, int usbRead)
 {
     try { PiloSync.Cli.InitialSetup.Ensure(new PiloSync.Cli.PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), log); }
@@ -48,6 +55,7 @@ static async Task ListenAll(Action<string> log, CancellationToken token, int bau
     await Task.WhenAll(PiloSync.Cli.ListenerSupervisor.Run(t => Task.Run(() => new SerialListener(log, Session, baud).Run(null, t)), log, token), PiloSync.Cli.ListenerSupervisor.Run(t => PiloSync.Cli.UsbListener.Run(Session, log, baud, t, null, () => { }, usbRead), log, token));
 }
 
+#endif
 static int Restore(string[] args)
 {
     var options = PiloSync.Cli.CommandLine.ParseRestore(args);
@@ -92,22 +100,29 @@ static int Run(string[] args)
 {
     try
     {
+#if WINDOWS
         if (args.FirstOrDefault() == "install-usb-driver") return PiloSync.Cli.UsbDriverCommand.Run(args);
+#endif
         if (args.FirstOrDefault() == "tidy-backup") return PiloSync.Cli.TidyBackupCommand.Run(args, new PiloSync.Cli.PalmRegistry(), Console.Out);
         if (args.FirstOrDefault() == "schedule") return PiloSync.Cli.ScheduleCommand.Run(args, PiloSync.Core.HotSyncSchedule.DefaultPath, Console.Out, () => PiloSync.Cli.ScheduleCommand.Accounts(new PiloSync.Cli.PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Console.WriteLine));
+#if WINDOWS
         if (!PiloSync.Cli.TrayHost.IsRunning())
         {
             var handover = PiloSync.Cli.RenameHandover.Run(new PiloSync.Cli.HandoverEnvironment());
             foreach (string line in handover.Actions.Concat(handover.Warnings)) Console.WriteLine(line);
-            if (handover.OldRunning && args.FirstOrDefault() is "listen" or "restore") return 1;
+            if (handover.OldRunning && args.FirstOrDefault() is "listen" or "restore" or "diag") return 1;
         }
         if (args.Length > 0 && args[0] is "install-startup" or "uninstall-startup") return PiloSync.Cli.StartupCommand.Run(args[0] == "install-startup", args[1..], new PiloSync.Cli.StartupEnvironment(), Console.Out);
-        if ((args.FirstOrDefault() is "listen" or "restore") && PiloSync.Cli.TrayHost.IsRunning()) { Console.WriteLine("常駐の PiloSync が動いています。トレイから一時停止するか終了してください"); return 1; }
+        if ((args.FirstOrDefault() is "listen" or "restore" or "diag") && PiloSync.Cli.TrayHost.IsRunning()) { Console.WriteLine("常駐の PiloSync が動いています。トレイから一時停止するか終了してください"); return 1; }
+#endif
+        if (args.FirstOrDefault() == "diag") return PiloSync.Cli.DiagCommand.Run(args);
         if (args.FirstOrDefault() == "restore") return Restore(args);
+#if WINDOWS
         if (args.Length > 0 && args[0] == "serial-diag") return SerialDiagnostics.Run(args[1..]);
         if (args.Length > 0 && args[0] == "migrate") return PiloSync.Cli.MigrateCommand.Run(args[1..], new PiloSync.Cli.PalmRegistry(), Console.Out);
         foreach (var process in Process.GetProcessesByName("HotSync"))
         { using (process) Console.WriteLine("純正 HotSync Manager が起動中です。ポートを取り合うので終了してください"); }
+#endif
         if (args.Length == 1 && args[0] == "list") return PiloSync.Cli.ListCommand.Run();
         if (args.Length == 0 || args[0] != "listen") { PiloSync.Cli.CommandLine.Usage(Console.Out); return 1; }
         string[]? ports = null;
@@ -121,7 +136,7 @@ static int Run(string[] args)
                 case "--usb-only": usbOnly = true; break;
                 case "--ports":
                     ports = Value().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-                    if (ports.Length == 0 || ports.Any(p => !System.Text.RegularExpressions.Regex.IsMatch(p, @"^COM[1-9][0-9]*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))) throw new ArgumentException("COM ポート名を指定してください"); break;
+                    if (ports.Length == 0 || ports.Any(p => !PiloSync.Cli.CommandLine.ValidPort(p))) throw new ArgumentException(OperatingSystem.IsWindows() ? "COM ポート名を指定してください" : "Specify a /dev/cu.* port."); break;
                 case "--usb-read": usbRead = UsbByteChannel.NormalizeReadLimit(int.Parse(Value())); break;
                 case "--baud": baud = int.Parse(Value()); break;
                 case "--trace": trace = true; break;

@@ -39,6 +39,7 @@ public static class SerialDiagnostics
     }
     public static int Run(string[] args)
     {
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Serial diagnostics require Windows.");
         var ports = new List<string>(); string? path = null;
         for (int i = 0; i < args.Length; i++)
         {

@@ -4,12 +4,12 @@ namespace PiloSync.Cli;
 
 internal static class UsbListener
 {
-    public static async Task Run(Action<PalmConnection, string> session, Action<string> log, int baud, CancellationToken cancellation, Action<string>? trace, Action flush, int usbRead)
+    public static async Task Run(Action<PalmConnection, string> session, Action<string> log, int baud, CancellationToken cancellation, Action<string>? trace, Action flush, int usbRead, Action<string>? diagnostic = null, Action<string, string>? failure = null)
     {
         var workers = new Dictionary<string, (Task Task, CancellationTokenSource Stop)>(StringComparer.OrdinalIgnoreCase);
         var retry = new System.Collections.Concurrent.ConcurrentDictionary<string, long>(StringComparer.OrdinalIgnoreCase);
         var watcher = new UsbWatcher();
-        watcher.EnumerationFailed += ex => log($"USB 一覧の取得失敗: {ex.Message}");
+        watcher.EnumerationFailed += ex => { log($"USB 一覧の取得失敗: {ex.Message}"); failure?.Invoke("USB 列挙", ex.Message); };
         void Start(UsbDeviceInfo device)
         {
             if (cancellation.IsCancellationRequested) return;
@@ -25,15 +25,16 @@ internal static class UsbListener
             {
                 string name = $"USB {device.ModelName} VID_{device.Vid:X4}&PID_{device.Pid:X4}";
                 bool opened = false, nonHotSync = false;
-                var diagnostics = trace is null ? null : new List<string>();
+                var diagnostics = trace is null || diagnostic is not null ? null : new List<string>();
                 try
                 {
                     stop.Token.ThrowIfCancellationRequested();
-                    using var lower = AceecaUsbConnection.Open(device, trace is null ? null : line =>
+                    using var lower = UsbDevices.Open(device, trace is null && diagnostic is null ? null : line =>
                     {
-                        if (diagnostics is not null) diagnostics.Add(line);
-                        else trace($"[{name}] TRACE {line}");
-                    }, cancellation: stop.Token, logIo: trace is not null);
+                        if (diagnostic is not null) diagnostic($"[{name}] {line}");
+                        else if (diagnostics is not null) diagnostics.Add(line);
+                        else trace?.Invoke($"[{name}] TRACE {line}");
+                    }, cancellation: stop.Token, logIo: trace is not null && diagnostic is null);
                     opened = true;
                     if (diagnostics is not null) foreach (var line in diagnostics) trace!($"[{name}] TRACE {line}");
                     diagnostics = null;
@@ -55,8 +56,9 @@ internal static class UsbListener
                         else
                         {
                             if (diagnostics is not null) foreach (var line in diagnostics) trace!($"[{name}] TRACE {line}");
+                            failure?.Invoke(opened ? "HotSync" : "USB 接続", ex.Message);
                             if (!opened && ex is UsbOpenException usb)
-                                log($"[{name}] 開けません: {usb.Message}{(usb.Win32Error is 5 or 32 ? "（純正 HotSync が使用中の可能性）" : "")}");
+                                log($"[{name}] 開けません: {usb.Message}{(OperatingSystem.IsWindows() && usb.Win32Error is 5 or 32 ? "（純正 HotSync が使用中の可能性）" : "")}");
                             else log($"[{name}] 失敗: {ex.Message}");
                         }
                     }
@@ -87,7 +89,11 @@ internal static class UsbListener
             foreach (var device in devices) Start(device);
         };
         using var driverStop = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+#if WINDOWS
         var driverWatch = Task.Run(() => TrayHost.WatchUsbDrivers(log, driverStop.Token), CancellationToken.None);
+#else
+        var driverWatch = Task.CompletedTask;
+#endif
         try { await watcher.RunAsync(cancellation); }
         finally
         {

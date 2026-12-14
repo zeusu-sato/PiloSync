@@ -28,4 +28,25 @@ public sealed class ReleaseSelectionTests
         Assert.Null(ReleaseSelection.Select(json, "v2027.0101a"));
         Assert.Null(ReleaseSelection.Select(json, "v2027.0101b"));
     }
+
+    [Fact]
+    public void SelectsWindowsZipAfterMacAssets()
+    {
+        const string tag = "v2026.1214g";
+        object Asset(string name) => new { name, browser_download_url = "https://example.test/file", size = 1 };
+        string json = JsonSerializer.Serialize(new[] { new { tag_name = tag, draft = false, prerelease = false, assets = new[] {
+            Asset($"PiloSync-{tag}-osx-arm64.tar.gz"), Asset($"PiloSync-{tag}-osx-arm64.zip"),
+            Asset($"PiloSync-{tag}-win-x64.zip"), Asset("SHA256SUMS.txt") } } });
+        Assert.Equal($"PiloSync-{tag}-win-x64.zip", ReleaseSelection.Select(json, "v2026.1214a")?.Zip.Name);
+    }
+
+    [Fact]
+    public void SkipsNewerReleaseWithoutWindowsZip()
+    {
+        object Asset(string name) => new { name, browser_download_url = "https://example.test/file", size = 1 };
+        object Release(string tag, bool windows) => new { tag_name = tag, draft = false, prerelease = false, assets = new[] {
+            Asset($"PiloSync-{tag}-osx-arm64.tar.gz"), Asset(windows ? $"PiloSync-{tag}-win-x64.zip" : $"PiloSync-{tag}-osx-arm64.zip"), Asset("SHA256SUMS.txt") } };
+        string json = JsonSerializer.Serialize(new[] { Release("v2026.1214g", false), Release("v2026.1214f", true) });
+        Assert.Equal("v2026.1214f", ReleaseSelection.Select(json, "v2026.1214a")?.Tag);
+    }
 }

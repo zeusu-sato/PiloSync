@@ -28,6 +28,10 @@ Windows 11 向けの常駐アプリです。純正 HotSync Manager の代わり�
 
 - Palm: m100
 
+## macOS 版
+
+Apple シリコン向けの macOS 版は開発中です。コマンド版のみで、実機での動作は未確認です。
+
 ## USB ドライバー
 
 Palm・Handspring の USB クレードルには、ACEECA 製の 64 ビット版 Palm USB ドライバーが必要です。ふつうは Palm Desktop と一緒に入ります。シリアル接続には不要です。

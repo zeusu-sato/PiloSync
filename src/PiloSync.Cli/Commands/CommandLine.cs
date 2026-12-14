@@ -9,7 +9,7 @@ public static class CommandLine
     {
         null or "tray" => CommandKind.Tray,
         "help" or "--help" or "-h" or "/?" => CommandKind.Help,
-        "install-usb-driver" or "tidy-backup" or "schedule" or "restore" or "listen" or "list" or "migrate" or "serial-diag" or "install-startup" or "uninstall-startup" => CommandKind.Command,
+        "install-usb-driver" or "tidy-backup" or "schedule" or "restore" or "listen" or "diag" or "list" or "migrate" or "serial-diag" or "install-startup" or "uninstall-startup" => CommandKind.Command,
         _ => CommandKind.Unknown
     };
     public static TidyBackupOptions ParseTidyBackup(string[] args)
@@ -74,7 +74,7 @@ public static class CommandLine
                 case "--log": log = Value(); break;
                 case "--ports":
                     ports = Value().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-                    if (ports.Length == 0 || ports.Any(p => !System.Text.RegularExpressions.Regex.IsMatch(p, @"^COM[1-9][0-9]*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))) throw new ArgumentException("COM ポート名を指定してください"); break;
+                    if (ports.Length == 0 || ports.Any(p => !ValidPort(p))) throw new ArgumentException(OperatingSystem.IsWindows() ? "COM ポート名を指定してください" : "Specify a /dev/cu.* port."); break;
                 default: throw new ArgumentException($"不明な引数: {args[i]}");
             }
         }
@@ -103,5 +103,11 @@ public static class CommandLine
         if (!new[] { 9600, 19200, 38400, 57600, 115200 }.Contains(baud)) throw new ArgumentException("baud は 9600,19200,38400,57600,115200 のいずれかです");
         return (baud, usbRead);
     }
-    public static void Usage(TextWriter output) => output.WriteLine("pilosync-cli.exe --version\n  install-usb-driver\n  serial-diag [COM3 ...] [--out <path>]\n  migrate [--dry-run] [--to <dir>] | migrate --undo [--dry-run]\n  list\n  listen [--serial-only|--usb-only] [--ports COM3,COM4] [--baud 115200] [--once] [--assign <name>] [--log <path>] [--trace] [--usb-read <bytes>]\n  restore <アカウント名> [--serial-only|--usb-only] [--ports COM3,COM4] [--baud 115200] [--log <path>] [--dry-run] [--usb-read <bytes>] [--trace]\n  tidy-backup <アカウント名> [--dry-run] [--log <path>]\n  schedule | schedule set <時刻>[@曜日]… | schedule clear | schedule on|off <アカウント名>\n  tray [--baud 115200] [--usb-read <bytes>] [--install <files...>]\n  install-startup [--dry-run] | uninstall-startup [--dry-run]");
+    public static bool ValidPort(string port) => ValidPort(port, OperatingSystem.IsWindows());
+    public static bool ValidPort(string port, bool windows) => System.Text.RegularExpressions.Regex.IsMatch(port, windows ? @"^COM[1-9][0-9]*$" : @"^/dev/cu\.[^/]+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+#if WINDOWS
+    public static void Usage(TextWriter output) => output.WriteLine("pilosync-cli.exe --version\n  install-usb-driver\n  serial-diag [COM3 ...] [--out <path>]\n  migrate [--dry-run] [--to <dir>] | migrate --undo [--dry-run]\n  list\n  diag [--timeout <seconds>] [--out <path>]\n  listen [--serial-only|--usb-only] [--ports COM3,COM4] [--baud 115200] [--once] [--assign <name>] [--log <path>] [--trace] [--usb-read <bytes>]\n  restore <アカウント名> [--serial-only|--usb-only] [--ports COM3,COM4] [--baud 115200] [--log <path>] [--dry-run] [--usb-read <bytes>] [--trace]\n  tidy-backup <アカウント名> [--dry-run] [--log <path>]\n  schedule | schedule set <時刻>[@曜日]… | schedule clear | schedule on|off <アカウント名>\n  tray [--baud 115200] [--usb-read <bytes>] [--install <files...>]\n  install-startup [--dry-run] | uninstall-startup [--dry-run]");
+#else
+    public static void Usage(TextWriter output) => output.WriteLine("pilosync-cli --version\n  list\n  diag [--timeout <seconds>] [--out <path>]\n  listen [--serial-only|--usb-only] [--ports /dev/cu.*] [--baud 115200] [--once] [--assign <name>] [--log <path>] [--trace] [--usb-read <bytes>]\n  restore <account> [--serial-only|--usb-only] [--ports /dev/cu.*] [--baud 115200] [--log <path>] [--dry-run] [--usb-read <bytes>] [--trace]\n  tidy-backup <アカウント名> [--dry-run] [--log <path>]\n  schedule");
+#endif
 }

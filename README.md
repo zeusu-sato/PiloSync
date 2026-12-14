@@ -28,6 +28,10 @@ Requires 64-bit Windows 11. USB cradles need the Palm USB driver.
 
 - Palm: m100
 
+## macOS
+
+A macOS version for Apple silicon is in development. Only the command-line tool is available, and it has not been tested with a real device yet.
+
 ## USB Driver
 
 Palm and Handspring USB cradles need ACEECA's 64-bit Palm USB driver, which is normally installed with Palm Desktop. Serial connections don't need it. When Windows memory integrity is on, this driver cannot load. PiloSync guides you to its settings.

@@ -17,7 +17,7 @@ public sealed class UsbWatcher
             do
             {
                 IReadOnlyList<UsbDeviceInfo> devices;
-                try { devices = AceecaUsb.Enumerate(); }
+                try { devices = UsbDevices.Enumerate(); }
                 catch (IOException ex) { EnumerationFailed?.Invoke(ex); continue; }
                 DevicesObserved?.Invoke(devices);
                 var current = devices.Select(d => d.InstanceId).ToHashSet(StringComparer.OrdinalIgnoreCase);

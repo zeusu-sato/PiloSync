@@ -10,6 +10,7 @@ public sealed partial class HotSyncSessionTests
     [Fact]
     public void TidyEnumerationFailureDoesNotStopHotSync()
     {
+        if (!OperatingSystem.IsWindows()) return;
         var registry = Registry(); var store = new AccountStore(root);
         var backup = new DirectoryInfo(store.GetBackupFolder(store.Data.Users.Single()));
         var denied = System.IO.FileSystemAclExtensions.GetAccessControl(backup);
@@ -22,7 +23,7 @@ public sealed partial class HotSyncSessionTests
             Assert.True(HotSyncSession.Run(new(device), registry, line =>
             {
                 lines.Add(line);
-                if (line.Contains("インストール：成功")) System.IO.FileSystemAclExtensions.SetAccessControl(backup, denied);
+                if (OperatingSystem.IsWindows() && line.Contains("インストール：成功")) System.IO.FileSystemAclExtensions.SetAccessControl(backup, denied);
             }, () => Assert.Fail("abort"), completed: (ok, reason, _) => { success = ok; failure = reason; }, schedulePath: Path.Combine(root, "schedule.json")));
         }
         finally { denied.RemoveAccessRuleSpecific(rule); System.IO.FileSystemAclExtensions.SetAccessControl(backup, denied); }
