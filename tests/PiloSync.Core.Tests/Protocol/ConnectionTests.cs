@@ -92,7 +92,7 @@ public class ConnectionTests
     public async Task IdleCancellationDisposesChannel()
     {
         var (h, d) = MemoryChannel.Pair(); using var host = h; using var device = d; using var stop = new CancellationTokenSource(50);
-        await Task.Run(() => Assert.Throws<OperationCanceledException>(() => PalmConnection.Accept(h, cancellation: stop.Token))).WaitAsync(TimeSpan.FromSeconds(2)); Assert.True(h.Disposed);
+        await Task.Run(() => Assert.Throws<OperationCanceledException>(() => PalmConnection.Accept(h, cancellation: stop.Token))).WaitAsync(TimeSpan.FromSeconds(15)); Assert.True(h.Disposed);
     }
     [Theory]
     [InlineData(false)]

@@ -54,7 +54,10 @@ public sealed class AccountStore
         string path = Path.GetFullPath(Path.Combine(DataFolder, folder));
         if (!path.StartsWith(DataFolder.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(global::PiloSync.Core.Strings.CoreText.OutsideDataFolder);
         for (var dir = new DirectoryInfo(path); dir is not null; dir = dir.Parent)
+        {
             if (dir.Exists && dir.LinkTarget is not null) throw new InvalidDataException(global::PiloSync.Core.Strings.CoreText.UserFolderLink);
+            if (string.Equals(dir.FullName.TrimEnd(Path.DirectorySeparatorChar), DataFolder.TrimEnd(Path.DirectorySeparatorChar), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) break;
+        }
         return path;
     }
     public string GetBackupFolder(PalmAccount account) => CreateChild(account, "Backup");

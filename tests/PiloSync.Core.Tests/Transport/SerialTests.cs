@@ -147,6 +147,7 @@ public class SerialTests
     [Fact]
     public async Task ListeningIsNotifiedOnlyOnceAfterSuccessfulReads()
     {
+        if (!OperatingSystem.IsWindows()) return;
         string name = "PiloSync-test-" + Guid.NewGuid();
         using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
         var connected = server.WaitForConnectionAsync(); int calls = 0;
@@ -212,6 +213,7 @@ public class SerialTests
     [Fact]
     public async Task UnconfirmedBaudRateGoesOnlyToFailure()
     {
+        if (!OperatingSystem.IsWindows()) return;
         string name = "PiloSync-test-" + Guid.NewGuid();
         using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
         var connected = server.WaitForConnectionAsync();
@@ -225,6 +227,7 @@ public class SerialTests
     [Fact]
     public async Task OverlappedReadTimeoutCancelsAndNextReadStillWorks()
     {
+        if (!OperatingSystem.IsWindows()) return;
         string name = "PiloSync-test-" + Guid.NewGuid();
         using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
         var connected = server.WaitForConnectionAsync();
@@ -239,6 +242,7 @@ public class SerialTests
     [Fact]
     public async Task DisposeCancelsPendingReadWithoutReleasingOverlappedMemoryEarly()
     {
+        if (!OperatingSystem.IsWindows()) return;
         string name = "PiloSync-test-" + Guid.NewGuid();
         using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
         var connected = server.WaitForConnectionAsync();

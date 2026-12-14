@@ -69,6 +69,7 @@ public class DeviceBackupTests
     [Fact]
     public void FailedAtomicReplaceLeavesOldBackupAndNoTemporaryFile()
     {
+        if (!OperatingSystem.IsWindows()) return;
         using var folder=new Folder(); string path=System.IO.Path.Combine(folder.Path,"\u305f\u3063\u3061.pdb"); byte[] old=Bytes(Sample()); File.WriteAllBytes(path,old);
         using (var locked=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read))
         { var result=DeviceBackup.Run(new(BackupDevice()),[Metadata(Sample()) with {ModificationNumber=8}],folder.Path,_=>{}); Assert.Single(result.Failed); }

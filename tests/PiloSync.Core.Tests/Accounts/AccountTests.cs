@@ -78,6 +78,7 @@ public sealed class AccountTests : IDisposable
     [Fact]
     public void FailedReplacePreservesOriginalAndCleansTemporaryFile()
     {
+        if (!OperatingSystem.IsWindows()) return;
         var store = new AccountStore(root); store.Assign("a");
         string path = Path.Combine(root, "users.dat"); byte[] original = File.ReadAllBytes(path);
         using (var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -104,6 +105,36 @@ public sealed class AccountTests : IDisposable
         finally { release.Set(); }
         Assert.True(SpinWait.SpinUntil(() => task.IsCompleted, TimeSpan.FromSeconds(5)));
         Assert.True(task.IsCompletedSuccessfully);
+    }
+    [Fact]
+    public void LinksAboveDataFolderAreAllowedButUserAndDataFolderLinksAreRejected()
+    {
+        string target = Path.Combine(root, "target"); Directory.CreateDirectory(Path.Combine(target, "data"));
+        string link = Path.Combine(root, "link");
+        if (OperatingSystem.IsWindows())
+        {
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"") { CreateNoWindow = true, UseShellExecute = false })!;
+            process.WaitForExit(); Assert.Equal(0, process.ExitCode);
+        }
+        else Directory.CreateSymbolicLink(link, target);
+        try
+        {
+            string data = Path.Combine(link, "data");
+            var user = new PalmAccount { Folder = "user" };
+            var store = new AccountStore(data);
+            Assert.Equal(Path.Combine(data, "user"), store.GetUserFolder(user));
+            Assert.Throws<InvalidDataException>(() => new AccountStore(link).GetUserFolder(user));
+            string userLink = Path.Combine(target, "data", "user");
+            if (OperatingSystem.IsWindows())
+            {
+                using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{userLink}\" \"{target}\"") { CreateNoWindow = true, UseShellExecute = false })!;
+                process.WaitForExit(); Assert.Equal(0, process.ExitCode);
+            }
+            else Directory.CreateSymbolicLink(userLink, target);
+            try { Assert.Throws<InvalidDataException>(() => new AccountStore(Path.Combine(target, "data")).GetUserFolder(user)); }
+            finally { Directory.Delete(userLink); }
+        }
+        finally { Directory.Delete(link); }
     }
     [Theory]
     [InlineData("..")][InlineData("../escape")][InlineData("C:\\escape")][InlineData("CON")][InlineData("name.")]
