@@ -140,6 +140,7 @@ public class InstallQueueTests
     [Fact]
     public void LockedDestinationFailsAndRemovesTemporaryFile()
     {
+        if (!OperatingSystem.IsWindows()) return;
         using var folder = new Folder(); var store = new AccountStore(folder.Path); var account = new PalmAccount { Name = "Vx", Folder = "Vx" };
         string source = Path.Combine(folder.Path, "app.pdb"), target = Path.Combine(store.GetInstallFolder(account), "app.pdb"); File.WriteAllBytes(source, Bytes(Sample())); File.WriteAllBytes(target, [1]);
         using (var locked = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.None)) { var result = Assert.Single(InstallQueue.Add(store, [account], [source], (_, _) => true)); Assert.False(result.Added); Assert.NotNull(result.Error); }

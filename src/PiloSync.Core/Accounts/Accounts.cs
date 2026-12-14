@@ -49,7 +49,7 @@ public sealed class AccountStore
     public string GetUserFolder(PalmAccount account)
     {
         string folder = account.Folder;
-        if (string.IsNullOrWhiteSpace(folder) || folder is "." or ".." || folder.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || Path.IsPathRooted(folder) || folder.EndsWith('.') || folder.EndsWith(' ') || IsReserved(folder))
+        if (string.IsNullOrWhiteSpace(folder) || folder is "." or ".." || folder.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || folder.IndexOfAny("<>:\"/\\|?*".ToCharArray()) >= 0 || Path.IsPathRooted(folder) || folder.EndsWith('.') || folder.EndsWith(' ') || IsReserved(folder))
             throw new InvalidDataException(global::PiloSync.Core.Strings.CoreText.InvalidUserFolder);
         string path = Path.GetFullPath(Path.Combine(DataFolder, folder));
         if (!path.StartsWith(DataFolder.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(global::PiloSync.Core.Strings.CoreText.OutsideDataFolder);
@@ -104,7 +104,7 @@ public sealed class AccountStore
         uint seed = unchecked((uint)Environment.TickCount * 0x343fdu + 0x269ec3u);
         uint id = (seed >> 16) & 0x7fff;
         while (id <= 255 || Data.Users.Any(u => u.Id == id)) id = checked(id + 1);
-        string stem = new(name.Where(c => !char.IsControl(c) && !Path.GetInvalidFileNameChars().Contains(c)).ToArray());
+        string stem = new(name.Where(c => !char.IsControl(c) && !Path.GetInvalidFileNameChars().Contains(c) && !"<>:\"/\\|?*".Contains(c)).ToArray());
         stem = stem.Trim().TrimEnd('.', ' ');
         if (stem.Length == 0) stem = "Palm";
         stem = stem[..Math.Min(6, stem.Length)].TrimEnd('.', ' ');

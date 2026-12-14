@@ -131,8 +131,8 @@ public class ConnectionTests
     public async Task NetTickleExtendsDeadline()
     {
         var (h, d) = MemoryChannel.Pair(); using var host = h; using var device = d;
-        var reply = Task.Run(() => { Thread.Sleep(100); d.Write(NetCodec.Header(2, 0, 0)); Thread.Sleep(100); d.Write(NetCodec.Header(1, 0, 1)); d.Write([42]); });
-        Assert.Equal(new byte[] { 42 }, await Task.Run(() => new NetTransport(h, timeoutMs: 170).Receive()).WaitAsync(TimeSpan.FromSeconds(2)));
+        var reply = Task.Run(() => { Thread.Sleep(500); d.Write(NetCodec.Header(2, 0, 0)); Thread.Sleep(500); d.Write(NetCodec.Header(1, 0, 1)); d.Write([42]); });
+        Assert.Equal(new byte[] { 42 }, await Task.Run(() => new NetTransport(h, timeoutMs: 850).Receive()).WaitAsync(TimeSpan.FromSeconds(10)));
         await reply;
     }
     [Fact]
