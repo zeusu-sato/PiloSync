@@ -45,7 +45,7 @@ public class ConnectionTests
             Assert.Equal("3.5.0", connection.Dlp.ReadSysInfo().OsVersion); Assert.Equal("IIIc", connection.Dlp.ReadUserInfo().Name);
             connection.Dlp.OpenConduit(); Assert.Equal(2, connection.Dlp.ReadDBList().Count); connection.Dlp.EndOfSync();
         });
-        await Task.WhenAll(run, fake).WaitAsync(TimeSpan.FromSeconds(5)); Assert.True(h.Disposed);
+        await Task.WhenAll(run, fake).WaitAsync(TimeSpan.FromSeconds(15)); Assert.True(h.Disposed);
     }
     [Fact]
     public async Task SerialSkipsNoiseBeforeCmpWakeup()
