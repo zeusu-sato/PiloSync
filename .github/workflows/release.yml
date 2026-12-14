@@ -92,7 +92,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $properties = @("-p:PiloSyncTag=$env:RELEASE_TAG", '-p:ContinuousIntegrationBuild=true', '-p:DebugType=none')
-          dotnet publish src/PiloSync.Cli/PiloSync.Cli.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true @properties -o artifacts/cli
+          dotnet publish src/PiloSync.Cli/PiloSync.Cli.csproj -c Release -f net8.0-windows -r win-x64 --self-contained true -p:PublishSingleFile=true @properties -o artifacts/cli
           if ($LASTEXITCODE -ne 0) { Write-Host ("::error::" + 'CLI publish failed'); throw 'CLI publish failed' }
           dotnet publish src/PiloSync.Launcher/PiloSync.Launcher.csproj -c Release @properties -o artifacts/launcher
           if ($LASTEXITCODE -ne 0) { Write-Host ("::error::" + 'Launcher publish failed'); throw 'Launcher publish failed' }
