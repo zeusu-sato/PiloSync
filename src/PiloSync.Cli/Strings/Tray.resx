@@ -7,13 +7,12 @@
   <data name="DevBuild" xml:space="preserve"><value>Dev</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Delete" xml:space="preserve"><value>Delete</value></data>
-  <data name="CorePathMissing" xml:space="preserve"><value>Core\Path isn't set.</value></data>
   <data name="InstallHandoffFailed" xml:space="preserve"><value>Couldn't pass the install list</value></data>
   <data name="AlreadyRunning" xml:space="preserve"><value>PiloSync is already running. Use its tray icon.</value></data>
   <data name="OldPalmSyncRunning" xml:space="preserve"><value>The old PalmSync is running. Close it, then resume.</value></data>
   <data name="CantOpen" xml:space="preserve"><value>Can't open</value></data>
   <data name="MenuInstall" xml:space="preserve"><value>Install to Device…</value></data>
-  <data name="MenuSchedule" xml:space="preserve"><value>HotSync Times…</value></data>
+  <data name="MenuSchedule" xml:space="preserve"><value>Auto HotSync Times…</value></data>
   <data name="MenuSendTo" xml:space="preserve"><value>Add to Send To Menu</value></data>
   <data name="SendToTitle" xml:space="preserve"><value>Send To</value></data>
   <data name="SendToFailed" xml:space="preserve"><value>Can't add to Send To</value></data>
@@ -35,7 +34,7 @@
   <data name="UpToDate" xml:space="preserve"><value>PiloSync is up to date.</value></data>
   <data name="UpdateCheckFailed" xml:space="preserve"><value>Update check failed.</value></data>
   <data name="StartupFailed" xml:space="preserve"><value>Couldn't change the startup setting: {0}</value></data>
-  <data name="StartupDisabled" xml:space="preserve"><value>Start at sign-in is off. To restore the original HotSync startup, run pilosync-cli.exe uninstall-startup.</value></data>
+  <data name="StartupDisabled" xml:space="preserve"><value>Start at sign-in is off. Select Switch back to HotSync Manager to restore the original startup.</value></data>
   <data name="StartupNotStopped" xml:space="preserve"><value>Couldn't turn off the original HotSync startup. Disable it under Startup apps in Task Manager.</value></data>
   <data name="StartupEnabled" xml:space="preserve"><value>PiloSync will start at sign-in.</value></data>
   <data name="MenuPause" xml:space="preserve"><value>Pause</value></data>
@@ -49,4 +48,11 @@
   <data name="StartupStateEmpty" xml:space="preserve"><value>The restore record is empty.</value></data>
   <data name="ApprovedNotBinary" xml:space="preserve"><value>The StartupApproved value isn't REG_BINARY: {0}</value></data>
   <data name="ShortcutMissing" xml:space="preserve"><value>The shortcut is missing.</value></data>
+  <data name="OpenInstall" xml:space="preserve"><value>Open Install Folder</value></data>
+  <data name="OpenBackup" xml:space="preserve"><value>Open Backup Folder</value></data>
+  <data name="SwitchBack" xml:space="preserve"><value>Switch back to HotSync Manager</value></data>
+  <data name="SwitchBackConfirm" xml:space="preserve"><value>PiloSync will stop starting at sign-in, HotSync Manager's startup will be restored to its original state, and PiloSync will exit. Continue?</value></data>
+  <data name="Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="Resumed" xml:space="preserve"><value>Resumed</value></data>
+  <data name="LastBackup" xml:space="preserve"><value>Last backup: {0}</value></data>
 </root>

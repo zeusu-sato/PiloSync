@@ -15,7 +15,6 @@
   <data name="RestoreSuccess" xml:space="preserve"><value>{0}：復元 成功</value></data>
   <data name="RestoreWarning" xml:space="preserve"><value>{0}：復元 成功 一部書けず {1}</value></data>
   <data name="RestoreFailed" xml:space="preserve"><value>{0}：復元 失敗 {1}</value></data>
-  <data name="ReasonCorePath" xml:space="preserve"><value>Pilot Desktop の Core\Path が設定されていません</value></data>
   <data name="ReasonUsersDat" xml:space="preserve"><value>users.dat がありません：{0}</value></data>
   <data name="ReasonNoAccount" xml:space="preserve"><value>指定したアカウントがありません</value></data>
   <data name="ReasonNoAssign" xml:space="preserve"><value>指定した既存のアカウントがありません：{0}</value></data>

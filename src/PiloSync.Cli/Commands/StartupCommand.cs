@@ -41,6 +41,15 @@ public static class StartupCommand
         return remaining;
     }
     public static void DisableRegistration(IStartupEnvironment env) => WithSettingsLock(() => env.SetPiloSync(null));
+    public static void Restore(IStartupEnvironment env, TextWriter output) => WithSettingsLock(() => RestoreCore(env, output, false, env.Load()));
+    static void RestoreCore(IStartupEnvironment env, TextWriter output, bool dry, List<StartupItem>? state)
+    {
+        void Apply(string message, Action action) { output.WriteLine((dry ? "予定：" : "") + message); if (!dry) action(); }
+        Apply("PiloSync の自動起動を解除", () => env.SetPiloSync(null));
+        if (state is null) { output.WriteLine("戻すものはありません"); return; }
+        foreach (var item in state.Where(x => !IsOwn(x.Source))) Apply($"元の状態を復元：{item.Name}", () => env.Restore(item));
+        Apply("復元済みの記録を削除", env.DeleteState);
+    }
     static List<ProtectedStartup> InstallCore(IStartupEnvironment env, TextWriter output, bool dry, List<StartupItem>? state)
     {
         void Apply(string message, Action action) { output.WriteLine((dry ? "予定：" : "") + message); if (!dry) action(); }
@@ -66,7 +75,6 @@ public static class StartupCommand
             if (!owned) throw new InvalidOperationException("自動起動設定の変更中です");
             try
             {
-                void Apply(string message, Action action) { output.WriteLine((dry ? "予定：" : "") + message); if (!dry) action(); }
                 if (env.StockRunning) output.WriteLine("純正 HotSync Manager が起動中です。通知領域のアイコンから終了してください");
                 var state = env.Load();
                 if (install)
@@ -75,10 +83,7 @@ public static class StartupCommand
                 }
                 else
                 {
-                    if (state is null) { Apply("PiloSync の自動起動を解除", () => env.SetPiloSync(null)); output.WriteLine("戻すものはありません"); return 0; }
-                    Apply("PiloSync の自動起動を解除", () => env.SetPiloSync(null));
-                    foreach (var item in state.Where(x => !IsOwn(x.Source))) Apply($"元の状態を復元：{item.Name}", () => env.Restore(item));
-                    Apply("復元済みの記録を削除", env.DeleteState);
+                    RestoreCore(env, output, dry, state);
                 }
                 return 0;
             }

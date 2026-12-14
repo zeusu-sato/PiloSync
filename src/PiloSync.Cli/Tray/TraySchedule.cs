@@ -12,7 +12,7 @@ public static partial class TrayHost
         {
             if (scheduleForm is not null) { if (scheduleForm.WindowState == FormWindowState.Minimized) scheduleForm.WindowState = FormWindowState.Normal; scheduleForm.Activate(); return; }
             string path = HotSyncSchedule.DefaultPath;
-            string? dataPath = new PalmRegistry().DataPath;
+            string dataPath = InitialSetup.Ensure(new PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log);
             string[] accounts = !string.IsNullOrWhiteSpace(dataPath) && File.Exists(Path.Combine(dataPath, "users.dat"))
                 ? new AccountStore(dataPath).Data.Users.Select(u => u.Name).ToArray() : [];
             var settings = HotSyncSchedule.LoadSettings(path);

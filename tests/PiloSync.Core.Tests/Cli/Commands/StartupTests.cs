@@ -10,6 +10,7 @@ public class StartupTests
         public List<StartupItem>? State;
         public string? Command;
         public int Writes, Disabled, Restored;
+        public List<StartupItem> RestoredItems = [];
         public string? StartupFolder;
         public List<StartupItem> Discovered = [new("Run", "HotSync", "HotSync.exe"), new("Link", "a.lnk", "backup")];
         public List<ProtectedStartup> Protected = [new("HKLM Run HotSync", false)];
@@ -19,9 +20,24 @@ public class StartupTests
         public IEnumerable<StartupItem> Discover() => StartupFolder is null ? Discovered : StartupEnvironment.Links(StartupFolder).Select(path => new StartupItem("ApprovedFolder", Path.GetFileName(path), ""));
         public IEnumerable<ProtectedStartup> ProtectedItems() => Protected;
         public void Disable(StartupItem item) { Disabled++; Writes++; }
-        public void Restore(StartupItem item) { Restored++; Writes++; }
+        public void Restore(StartupItem item) { Restored++; Writes++; RestoredItems.Add(item); }
         public string? GetPiloSync() => Command;
         public void SetPiloSync(string? command) { Command = command; Writes++; }
+    }
+    [Fact] public void MenuRestorePreservesDisabledApprovalBytes()
+    {
+        byte[] bytes = [3, 0, 0, 0, 7, 6, 5, 4, 3, 2, 1, 0];
+        var original = new StartupItem("ApprovedRun", "HotSync", Convert.ToBase64String(bytes));
+        var env = new Fake { State = [original], Command = "PiloSync" };
+        StartupCommand.Restore(env, TextWriter.Null);
+        Assert.Equal(bytes, Convert.FromBase64String(Assert.Single(env.RestoredItems).Data));
+        Assert.Null(env.State); Assert.Null(env.Command);
+    }
+    [Fact] public void MenuRestoreWithoutStateLeavesStockAlone()
+    {
+        var env = new Fake { State = null, Command = "PiloSync" };
+        StartupCommand.Restore(env, TextWriter.Null);
+        Assert.Empty(env.RestoredItems); Assert.Null(env.Command); Assert.Null(env.State);
     }
     [Fact] public void UnicodeShortcutDoesNotPreventRegistrationAndRestoration()
     {

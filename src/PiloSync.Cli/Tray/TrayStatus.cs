@@ -8,7 +8,7 @@ public sealed class TrayStatus
     private readonly object gate = new();
     private readonly List<Session> sessions = [];
     public Session Begin(string name) { lock (gate) { var session = new Session(this, name); sessions.Add(session); return session; } }
-    public (string Text, int Count) Snapshot(bool paused = false, string? restoreAccount = null)
+    public (string Text, int Count) Snapshot(bool paused = false, string? restoreAccount = null, bool prefix = true)
     {
         lock (gate)
         {
@@ -18,7 +18,7 @@ public sealed class TrayStatus
             else if (sessions.Count == 1) text = Describe(sessions[0], false);
             else text = string.Format(Strings.Status.Multiple, sessions.Count, string.Join(" / ", sessions.Select(s => Describe(s, true))));
             if (restoreAccount is not null) text = string.Format(Strings.Status.WithRestore, text, restoreAccount);
-            text = string.Format(Strings.Status.Line, text);
+            if (prefix) text = string.Format(Strings.Status.Line, text);
             if (text.Length > TextLimit)
             {
                 int end = TextLimit - 1;

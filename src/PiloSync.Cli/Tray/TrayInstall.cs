@@ -12,8 +12,7 @@ public static partial class TrayHost
         try
         {
             if (installForm is not null) { addInstallFiles?.Invoke(initial); if (installForm.WindowState == FormWindowState.Minimized) installForm.WindowState = FormWindowState.Normal; installForm.Activate(); return; }
-            string? path = new PalmRegistry().DataPath;
-            if (string.IsNullOrWhiteSpace(path)) { Notify(Strings.Install.Title, Strings.Tray.CorePathMissing); return; }
+            string path = InitialSetup.Ensure(new PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log);
             var store = new AccountStore(path); var accounts = store.Data.Users.ToArray();
             if (accounts.Length == 0) { Notify(Strings.Install.Title, Strings.Install.NoAccounts); return; }
             var form = new Form { Text = Strings.Install.Title, ClientSize = new(580, 610), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen, AllowDrop = true };

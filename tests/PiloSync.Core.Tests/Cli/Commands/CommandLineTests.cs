@@ -46,7 +46,7 @@ public class CommandLineTests
             ScheduleCommand.Run(["schedule"], path, TextWriter.Null);
             Assert.Equal(original, File.ReadAllText(path));
             var error = Assert.Throws<ArgumentException>(() => ScheduleCommand.Run(["schedule", "off", "B"], path, TextWriter.Null, () => null));
-            Assert.Equal("Core\\Path \u307e\u305f\u306f users.dat \u304c\u3042\u308a\u307e\u305b\u3093", error.Message);
+            Assert.Equal("users.dat not found", error.Message);
             Assert.Equal(original, File.ReadAllText(path));
             ScheduleCommand.Run(["schedule", "off", "B"], path, TextWriter.Null, () => ["A", "B"]);
             var settings = HotSyncSchedule.LoadSettings(path);

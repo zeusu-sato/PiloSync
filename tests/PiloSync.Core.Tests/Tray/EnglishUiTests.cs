@@ -11,6 +11,24 @@ public sealed class EnglishUiTests : IDisposable
     public EnglishUiTests() => CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
     public void Dispose() => CultureInfo.CurrentUICulture = previous;
 
+    [Theory]
+    [InlineData("v2026.1213x", null, "PiloSync v2026.1213x")]
+    [InlineData("v2026.1213x", "1213x", "PiloSync v2026.1213x")]
+    [InlineData("v2026.1213x", "1212a", "PiloSync 1212a / cli v2026.1213x")]
+    [InlineData(null, null, "PiloSync Development build")]
+    public void Versions(string? tag, string? launcher, string expected) => Assert.Equal(expected, TrayHost.FormatVersion(tag, launcher, "Development build"));
+    [Fact]
+    public void NewMenuTextHasEnglishResources()
+    {
+        var resources = new System.Resources.ResourceManager("PiloSync.Cli.Strings.Tray", typeof(TrayHost).Assembly);
+        var english = CultureInfo.GetCultureInfo("en-US");
+        Assert.Equal("Switch back to HotSync Manager", resources.GetString("SwitchBack", english));
+        Assert.Equal("Open Install Folder", resources.GetString("OpenInstall", english));
+        Assert.Equal("Open Backup Folder", resources.GetString("OpenBackup", english));
+        Assert.Equal("Paused", resources.GetString("Paused", english));
+        Assert.Equal("Resumed", resources.GetString("Resumed", english));
+    }
+
     [Fact]
     public void TooltipSingleAndMultiple()
     {

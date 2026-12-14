@@ -50,8 +50,7 @@ jobs:
           if (-not $iscc) { Write-Host ("::error::" + 'Inno Setup is not available'); throw 'Inno Setup is not available' }
           if ($env:RELEASE_TAG -cnotmatch '^v(20\d{2})\.(\d{4})([a-z])$') { Write-Host ("::error::" + 'Invalid release tag'); throw 'Invalid release tag' }
           $numericVersion = "$($Matches[1]).$($Matches[2]).$([int][char]$Matches[3] - [int][char]'a').0"
-          $version = $env:RELEASE_TAG.Split('.')[1]
-          & $iscc /Qp "/DTag=$env:RELEASE_TAG" "/DVersion=$version" "/DNumericVersion=$numericVersion" "/DPackageDir=$((Resolve-Path artifacts/package).Path)" "/O$((Resolve-Path artifacts).Path)" installer/PiloSync.iss
+          & $iscc /Qp "/DTag=$env:RELEASE_TAG" "/DNumericVersion=$numericVersion" "/DPackageDir=$((Resolve-Path artifacts/package).Path)" "/O$((Resolve-Path artifacts).Path)" installer/PiloSync.iss
           if ($LASTEXITCODE -ne 0) { Write-Host ("::error::" + 'Installer build failed'); throw 'Installer build failed' }
           $setup = "PiloSync-Setup-$env:RELEASE_TAG.exe"
           if (-not (Test-Path "artifacts/$setup" -PathType Leaf)) { Write-Host ("::error::" + 'Installer not found'); throw 'Installer not found' }

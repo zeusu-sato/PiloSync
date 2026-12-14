@@ -4,34 +4,28 @@ namespace PiloSync.Cli;
 
 public static class InitialSetup
 {
-    public static void Run(IPalmRegistry registry, string localAppData, Action<string> log)
+    public static string Resolve(IPalmRegistry registry, string localAppData) =>
+        string.IsNullOrWhiteSpace(registry.DataPath) ? Path.Combine(AppFolder.Resolve(localAppData), "Palm OS Desktop") : registry.DataPath!;
+
+    public static string Ensure(IPalmRegistry registry, string localAppData, Action<string> log)
     {
+        string target = Path.Combine(AppFolder.Resolve(localAppData), "Palm OS Desktop");
+        string path = Resolve(registry, localAppData);
+        if (!string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(target)), StringComparison.OrdinalIgnoreCase)) return path;
+        using var semaphore = new Mutex(false, AccountStore.SemaphoreName);
+        bool acquired;
+        try { acquired = semaphore.WaitOne(TimeSpan.FromSeconds(2)); } catch (AbandonedMutexException) { acquired = true; }
+        if (!acquired) throw new TimeoutException("users.dat のセマフォを取得できませんでした。");
         try
         {
-            if (!string.IsNullOrWhiteSpace(registry.DataPath)) return;
-            string target = Path.Combine(AppFolder.Resolve(localAppData), "Palm OS Desktop");
-            string path = Path.Combine(target, "users.dat");
-            bool ExistingUsers()
-            {
-                if (!File.Exists(path)) return false;
-                log($"初期設定は作成しません：{target} に users.dat があり、Core\\Path がありません"); return true;
-            }
-            if (ExistingUsers()) return;
-            using var semaphore = new Mutex(false, AccountStore.SemaphoreName);
-            bool acquired;
-            try { acquired = semaphore.WaitOne(TimeSpan.FromSeconds(2)); } catch (AbandonedMutexException) { acquired = true; }
-            if (!acquired) throw new TimeoutException("users.dat のセマフォを取得できませんでした。");
-            try
-            {
-                if (!string.IsNullOrWhiteSpace(registry.DataPath) || ExistingUsers()) return;
-                Directory.CreateDirectory(target);
-                new AccountStore(target).Save();
-                try { registry.DataPath = target; }
-                catch { File.Delete(path); throw; }
-                log($"初期設定を作成しました：{target}");
-            }
-            finally { semaphore.ReleaseMutex(); }
+            path = Resolve(registry, localAppData);
+            if (!string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(target)), StringComparison.OrdinalIgnoreCase)) return path;
+            Directory.CreateDirectory(target);
+            if (!File.Exists(Path.Combine(target, "users.dat"))) { new AccountStore(target).Save(); log($"初期設定を作成しました：{target}"); }
+            if (string.IsNullOrWhiteSpace(registry.DataPath))
+                try { registry.DataPath = target; } catch (Exception ex) { log($"警告：Core\\Path を設定できませんでした：{ex.Message}"); }
+            return path;
         }
-        catch (Exception ex) { log($"警告：初期設定を作成できませんでした：{ex.Message}"); }
+        finally { semaphore.ReleaseMutex(); }
     }
 }

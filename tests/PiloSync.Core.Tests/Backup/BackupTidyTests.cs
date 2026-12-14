@@ -23,6 +23,17 @@ public sealed class BackupTidyTests : IDisposable
         Assert.Equal(0, BackupTidy.Run(Backup, Archive, _ => { })); Assert.False(Directory.Exists(Archive));
     }
     [Fact]
+    public void CommandUsesDefaultFolderWithoutCorePath()
+    {
+        string target = Path.Combine(AppFolder.Resolve(root), "Palm OS Desktop");
+        Directory.CreateDirectory(target);
+        var store = new AccountStore(target);
+        store.Data.Users.Add(new() { Id = 300, Name = "User", Folder = "User" }); store.Save();
+        var registry = new FakePalmRegistry();
+        Assert.Equal(0, TidyBackupCommand.Run(["tidy-backup", "User", "--dry-run"], registry, new StringWriter(), () => false, localAppData: root));
+        Assert.Equal(target, registry.DataPath);
+    }
+    [Fact]
     public void CommandReportsMissingAccountAndMissingStore()
     {
         var registry = new FakePalmRegistry { DataPath = root };

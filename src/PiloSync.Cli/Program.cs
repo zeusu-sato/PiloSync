@@ -28,7 +28,8 @@ static int Entry(string[] args)
 
 static async Task ListenAll(Action<string> log, CancellationToken token, int baud, int usbRead)
 {
-    PiloSync.Cli.InitialSetup.Run(new PiloSync.Cli.PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), log);
+    try { PiloSync.Cli.InitialSetup.Ensure(new PiloSync.Cli.PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), log); }
+    catch (Exception ex) { log($"警告：初期設定に失敗しました：{ex.Message}"); }
     void Session(PalmConnection connection, string name)
     {
         PiloSync.Cli.TrayHost.TryClaimRestore(out var restore);
@@ -40,7 +41,7 @@ static async Task ListenAll(Action<string> log, CancellationToken token, int bau
         {
             PiloSync.Cli.HotSyncSession.Run(connection.Dlp, new PiloSync.Cli.PalmRegistry(), log, connection.TryAbort,
                 userKnown: name => { user = name.Length == 0 ? PiloSync.Cli.Strings.Notify.Unnamed : name; session.Rename(user); },
-                completed: (_, reason, outcome) => PiloSync.Cli.TrayHost.Notify(PiloSync.Cli.Strings.Notify.EndTitle, PiloSync.Cli.SyncNotice.Body(user, restore is not null, outcome, reason)), progress: session.Report, restore: restore, connection: name);
+                completed: (ok, reason, outcome) => { if (ok && restore is null && outcome == PiloSync.Cli.SyncOutcome.Success) PiloSync.Cli.TrayHost.RecordBackup(); PiloSync.Cli.TrayHost.Notify(PiloSync.Cli.Strings.Notify.EndTitle, PiloSync.Cli.SyncNotice.Body(user, restore is not null, outcome, reason)); }, progress: session.Report, restore: restore, connection: name);
         }
         finally { session.Dispose(); }
     }
@@ -51,8 +52,9 @@ static int Restore(string[] args)
 {
     var options = PiloSync.Cli.CommandLine.ParseRestore(args);
     var registry = new PiloSync.Cli.PalmRegistry();
-    if (string.IsNullOrWhiteSpace(registry.DataPath) || !File.Exists(Path.Combine(registry.DataPath, "users.dat"))) throw new ArgumentException("Core\\Path または users.dat がありません");
-    var store = new PiloSync.Core.AccountStore(registry.DataPath);
+    string dataPath = PiloSync.Cli.InitialSetup.Ensure(registry, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Console.WriteLine);
+    if (!File.Exists(Path.Combine(dataPath, "users.dat"))) throw new ArgumentException($"users.dat not found: {dataPath}");
+    var store = new PiloSync.Core.AccountStore(dataPath);
     if (!store.Data.Users.Any(a => a.Name == options.AccountName)) throw new ArgumentException("失敗：指定したアカウントがありません");
     using var file = options.LogPath is null ? null : new StreamWriter(options.LogPath, true, new UTF8Encoding(false));
     object gate = new();
@@ -91,7 +93,7 @@ static int Run(string[] args)
     try
     {
         if (args.FirstOrDefault() == "tidy-backup") return PiloSync.Cli.TidyBackupCommand.Run(args, new PiloSync.Cli.PalmRegistry(), Console.Out);
-        if (args.FirstOrDefault() == "schedule") return PiloSync.Cli.ScheduleCommand.Run(args, PiloSync.Core.HotSyncSchedule.DefaultPath, Console.Out, () => { var path = new PiloSync.Cli.PalmRegistry().DataPath; return string.IsNullOrWhiteSpace(path) || !File.Exists(Path.Combine(path, "users.dat")) ? null : new PiloSync.Core.AccountStore(path).Data.Users.Select(u => u.Name).ToArray(); });
+        if (args.FirstOrDefault() == "schedule") return PiloSync.Cli.ScheduleCommand.Run(args, PiloSync.Core.HotSyncSchedule.DefaultPath, Console.Out, () => PiloSync.Cli.ScheduleCommand.Accounts(new PiloSync.Cli.PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Console.WriteLine));
         if (!PiloSync.Cli.TrayHost.IsRunning())
         {
             var handover = PiloSync.Cli.RenameHandover.Run(new PiloSync.Cli.HandoverEnvironment());
@@ -150,7 +152,8 @@ static int Run(string[] args)
                 finally { Flush(); }
             }
             var listener = new SerialListener(Log, Session, baud, trace ? Trace : null);
-            PiloSync.Cli.InitialSetup.Run(new PiloSync.Cli.PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log);
+            try { PiloSync.Cli.InitialSetup.Ensure(new PiloSync.Cli.PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log); }
+            catch (Exception ex) { Log($"警告：初期設定に失敗しました：{ex.Message}"); }
             Log($"待ち受け開始: USB={(!serialOnly ? "有効" : "無効")} / シリアル={(usbOnly ? "無効" : ports == null ? "全ポート" : string.Join(",", ports))} / 最大 {baud}bps / Ctrl+C で終了");
             var waits = new List<Task>();
             if (!usbOnly) waits.Add(Task.Run(() => listener.Run(ports, stop.Token)));

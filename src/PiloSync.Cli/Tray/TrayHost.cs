@@ -10,7 +10,7 @@ namespace PiloSync.Cli;
 
 public static partial class TrayHost
 {
-    public static string Version => typeof(TrayHost).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false).Cast<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? Strings.Tray.DevBuild;
+    public static string Version => UpdateFetcher.CurrentTag ?? Strings.Tray.DevBuild;
     private const string MutexName = @"Local\PiloSync.Tray";
     private static NotifyIcon? icon;
     private static Control? dispatcher;
@@ -171,11 +171,10 @@ public static partial class TrayHost
             void Open(string path) { try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch (Exception ex) { Log(ex.ToString()); Notify(Strings.Tray.CantOpen, ex.Message); } }
             AddDeviceActions(menu, () => paused, Refresh);
             menu.Items.Insert(1, new ToolStripMenuItem(Strings.Tray.MenuInstall, null, (_, _) => SelectInstall([])));
-            menu.Items.Insert(2, new ToolStripMenuItem(Strings.Tray.MenuSchedule, null, (_, _) => SelectSchedule()));
+            var schedule = new ToolStripMenuItem(Strings.Tray.MenuSchedule, null, (_, _) => SelectSchedule());
+            menu.Items.Insert(2, schedule);
             string? launcherVersion = Environment.GetEnvironmentVariable("PILOSYNC_LAUNCHER_VERSION");
-            string versionText = launcherVersion is null ? $"PiloSync {Version}" : $"PiloSync {launcherVersion}" + (launcherVersion == Version ? "" : $" / cli {Version}");
-            menu.Items.Insert(0, new ToolStripSeparator());
-            menu.Items.Insert(0, new ToolStripMenuItem(versionText) { Enabled = false });
+            string versionText = FormatVersion(UpdateFetcher.CurrentTag, launcherVersion, Strings.Tray.DevBuild);
             Log($"{versionText} を起動");
             menu.Items.Add(Strings.Tray.MenuSendTo, null, (_, _) =>
             {
@@ -186,8 +185,9 @@ public static partial class TrayHost
             pipeWorker = Task.Run(() => InstallPipe.Listen(paths => control.BeginInvoke((Action)(() => SelectInstall(paths))), Log, pipeStop.Token));
             if (installFiles.Length > 0) control.BeginInvoke((Action)(() => SelectInstall(installFiles)));
             menu.Items.Add(Strings.Tray.MenuLog, null, (_, _) => { Log("ログを開きます"); Open(TodayLog); });
-            menu.Items.Add(Strings.Tray.MenuDataFolder, null, (_, _) => { var path = new PalmRegistry().DataPath; if (!string.IsNullOrWhiteSpace(path)) Open(path); else Notify(Strings.Tray.DataFolderTitle, Strings.Tray.CorePathMissing); });
+            menu.Items.Add(Strings.Tray.MenuDataFolder, null, (_, _) => { var path = InitialSetup.Ensure(new PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log); Open(path); });
             var startup = new ToolStripMenuItem(Strings.Tray.MenuStartup); menu.Items.Add(startup);
+            menu.Items.Add(new ToolStripMenuItem(versionText) { Enabled = false });
             if (currentTag is not null)
             {
                 var autoUpdate = new ToolStripMenuItem(Strings.Tray.MenuAutoUpdate) { CheckOnClick = true, Checked = updateEnabled, ToolTipText = Strings.Tray.AutoUpdateTip };
@@ -240,8 +240,9 @@ public static partial class TrayHost
                 finally { RefreshStartup(); startup.Enabled = true; }
             };
             var pause = menu.Items.Add(Strings.Tray.MenuPause);
-            pause.Click += async (_, _) => { menu.Enabled = false; try { if (stop is null) { Start(); pause.Text = paused ? Strings.Tray.MenuResume : Strings.Tray.MenuPause; } else { paused = true; Refresh(); await Stop(); pause.Text = Strings.Tray.MenuResume; } } catch (Exception ex) { Crash(ex); } finally { menu.Enabled = true; } };
+            pause.Click += async (_, _) => { menu.Enabled = false; try { if (stop is null) { Start(); pause.Text = paused ? Strings.Tray.MenuResume : Strings.Tray.MenuPause; if (!paused) Notify("PiloSync", Strings.Tray.Resumed); } else { paused = true; Refresh(); await Stop(); pause.Text = Strings.Tray.MenuResume; Notify("PiloSync", Strings.Tray.Paused); } } catch (Exception ex) { Crash(ex); } finally { menu.Enabled = true; } };
             var exit = menu.Items.Add(Strings.Tray.MenuExit); exit.Click += async (_, _) => { menu.Enabled = false; paused = true; Refresh(); await Stop(); trayIcon.Visible = false; Application.ExitThread(); };
+            AddExtraActions(menu, trayIcon, schedule, pause, () => paused, () => exit.PerformClick());
             try
             {
                 for (int i = 0; i < TrayIcons.FrameCount; i++) frames.Add(TrayIcons.Create(size, i, false));

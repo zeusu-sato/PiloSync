@@ -33,8 +33,7 @@ public static partial class TrayHost
     }
     private static void SelectRestore(Func<bool> paused, Action refreshStatus)
     {
-        string? path = new PalmRegistry().DataPath;
-        if (string.IsNullOrWhiteSpace(path)) { Notify(Strings.Device.RestoreTitle, Strings.Tray.CorePathMissing); return; }
+        string path = InitialSetup.Ensure(new PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log);
         var store = new PiloSync.Core.AccountStore(path);
         if (store.Data.Users.Count == 0) { Notify(Strings.Device.RestoreTitle, Strings.Device.NoAccounts); return; }
         using var form = new Form { Text = Strings.Device.RestoreTitle, ClientSize = new(540, 280), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen };

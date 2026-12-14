@@ -1,13 +1,10 @@
-; PiloSync per-user installer (Inno Setup 6).
-; Build: ISCC /DTag=v2026.1117b /DVersion=1117b /DNumericVersion=2026.1117.0.0 /DPackageDir=<folder with the three files> /O<output folder> PiloSync.iss
+﻿; PiloSync per-user installer (Inno Setup 6).
+; Build: ISCC /DTag=v2026.1117b /DNumericVersion=2026.1117.0.0 /DPackageDir=<folder with the three files> /O<output folder> PiloSync.iss
 ; The installed layout must stay PiloSync.exe, pilosync-cli.exe and LICENSE directly in {app}:
 ; the tray updater (UpdateInstaller) swaps exactly these files and keeps the old ones in {app}\previous.
 
 #ifndef Tag
   #error Define Tag, for example /DTag=v2026.1117b
-#endif
-#ifndef Version
-  #error Define Version, for example /DVersion=1117b
 #endif
 #ifndef NumericVersion
   #error Define NumericVersion, for example /DNumericVersion=2026.1117.0.0
@@ -19,13 +16,13 @@
 [Setup]
 AppId={{6F2B9C41-3E7A-4D58-9B1C-2A7E5D0F8C34}
 AppName=PiloSync
-AppVersion={#Version}
-AppVerName=PiloSync {#Version}
+AppVersion={#Tag}
+AppVerName=PiloSync {#Tag}
 AppPublisherURL=https://github.com/zeusu-sato/PiloSync/
 AppSupportURL=https://github.com/zeusu-sato/PiloSync/
 AppUpdatesURL=https://github.com/zeusu-sato/PiloSync/releases/
 VersionInfoVersion={#NumericVersion}
-VersionInfoProductTextVersion={#Version}
+VersionInfoProductTextVersion={#Tag}
 VersionInfoDescription=PiloSync Setup
 VersionInfoProductName=PiloSync
 PrivilegesRequired=lowest
@@ -57,14 +54,22 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
 
 [Messages]
-english.ReadyLabel1=Setup is ready to install PiloSync.
+english.SetupWindowTitle=Setup - PiloSync {#Tag}
+japanese.SetupWindowTitle=セットアップ - PiloSync {#Tag}
+english.ReadyLabel1=Setup is ready to install PiloSync {#Tag}.
 english.FinishedLabel=PiloSync is installed. Use it from the icon in the notification area.
 english.FinishedLabelNoIcons=PiloSync is installed. Use it from the icon in the notification area.
 english.ConfirmUninstall=Remove PiloSync? Your backups and accounts are kept.
-japanese.ReadyLabel1=PiloSync をインストールします。
+japanese.ReadyLabel1=PiloSync {#Tag} をインストールします。
 japanese.FinishedLabel=PiloSync のインストールが完了しました。通知領域のアイコンから操作できます。
 japanese.FinishedLabelNoIcons=PiloSync のインストールが完了しました。通知領域のアイコンから操作できます。
 japanese.ConfirmUninstall=PiloSync を削除します。バックアップとアカウント情報は残ります。よろしいですか？
+
+[CustomMessages]
+english.HotSyncTitle=About HotSync Manager
+english.HotSyncPoints=- HotSync Manager remains installed%n%n- Only automatic startup is disabled%n%n- Restore anytime from the tray menu: Switch back to HotSync Manager
+japanese.HotSyncTitle=純正 HotSync について
+japanese.HotSyncPoints=・純正 HotSync はアンインストールしません%n%n・自動起動だけ停止します%n%n・トレイの「純正 HotSync に戻す」でいつでも復元できます
 
 [Files]
 Source: "{#PackageDir}\PiloSync.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -90,6 +95,7 @@ const
 
 var
   TestRoot: String;
+  HotSyncPage: TWizardPage;
 
 { /PILOSYNCTEST=<folder> is for local checks only: it keeps the real Run value,
   Start menu, uninstall entry and running PiloSync untouched. }
@@ -102,6 +108,68 @@ function InitializeSetup: Boolean;
 begin
   TestRoot := ExpandConstant('{param:PILOSYNCTEST|}');
   Result := True;
+end;
+
+function HasHotSyncRun(Root: Integer): Boolean;
+var
+  Names: TArrayOfString;
+  I: Integer;
+  Value: String;
+begin
+  Result := False;
+  if RegGetValueNames(Root, RunKey, Names) then
+    for I := 0 to GetArrayLength(Names) - 1 do
+      if RegQueryStringValue(Root, RunKey, Names[I], Value) and
+         (Pos('hotsync.exe', Lowercase(Value)) > 0) then
+      begin
+        Result := True;
+        Exit;
+      end;
+end;
+
+function HasHotSyncShortcut(Directory: String): Boolean;
+var
+  FindRec: TFindRec;
+begin
+  Result := False;
+  if FindFirst(AddBackslash(Directory) + '*.lnk', FindRec) then
+  begin
+    try
+      repeat
+        if Pos('hotsync', Lowercase(FindRec.Name)) > 0 then
+        begin
+          Result := True;
+          Exit;
+        end;
+      until not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
+end;
+
+procedure InitializeWizard;
+var
+  LabelText: TNewStaticText;
+begin
+  HotSyncPage := CreateCustomPage(wpSelectDir, CustomMessage('HotSyncTitle'), '');
+  LabelText := TNewStaticText.Create(HotSyncPage);
+  LabelText.Parent := HotSyncPage.Surface;
+  LabelText.AutoSize := False;
+  LabelText.WordWrap := True;
+  LabelText.SetBounds(0, 0, HotSyncPage.SurfaceWidth, HotSyncPage.SurfaceHeight);
+  LabelText.Caption := CustomMessage('HotSyncPoints');
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := False;
+  if PageID = HotSyncPage.ID then
+    Result := not (RegKeyExists(HKCU, 'Software\U.S. Robotics\Pilot Desktop\HotSync Manager') or
+      HasHotSyncRun(HKCU32) or HasHotSyncRun(HKCU64) or
+      HasHotSyncRun(HKLM32) or HasHotSyncRun(HKLM64) or
+      HasHotSyncShortcut(ExpandConstant('{userstartup}')) or
+      HasHotSyncShortcut(ExpandConstant('{commonstartup}')));
 end;
 
 function StartMenuDir(Param: String): String;
@@ -192,7 +260,8 @@ begin
     Exit;
   end;
   StopPiloSync;
-  if RegQueryStringValue(HKEY_CURRENT_USER, RunKey, 'PiloSync', Value) and PointsToApp(Value) then
+  if not RegValueExists(HKEY_CURRENT_USER, RunKey, 'PiloSync') or
+     (RegQueryStringValue(HKEY_CURRENT_USER, RunKey, 'PiloSync', Value) and PointsToApp(Value)) then
   begin
     { uninstall-startup also restores the stock HotSync auto-start it disabled. }
     Exec(ExpandConstant('{app}\pilosync-cli.exe'), 'uninstall-startup', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code);

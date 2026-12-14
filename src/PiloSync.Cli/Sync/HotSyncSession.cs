@@ -12,7 +12,7 @@ public static class HotSyncSession
 {
     public const string UnregisteredDeviceMessage = "未登録の端末です。pilosync-cli.exe listen --assign <名前> で既存のアカウントに結びつけてください";
     private static readonly ConcurrentDictionary<string, object> AccountLocks = new(StringComparer.OrdinalIgnoreCase);
-    public static bool Run(DlpClient dlp, IPalmRegistry registry, Action<string> log, Action abort, string? assign = null, Action<string>? userKnown = null, Action<bool, string, SyncOutcome>? completed = null, Action<SyncProgress>? progress = null, RestoreRequest? restore = null, string? connection = null, string? schedulePath = null)
+    public static bool Run(DlpClient dlp, IPalmRegistry registry, Action<string> log, Action abort, string? assign = null, Action<string>? userKnown = null, Action<bool, string, SyncOutcome>? completed = null, Action<SyncProgress>? progress = null, RestoreRequest? restore = null, string? connection = null, string? schedulePath = null, string? localAppData = null)
     {
         ScheduleSettings? settings = null;
         schedulePath ??= HotSyncSchedule.DefaultPath;
@@ -59,8 +59,7 @@ public static class HotSyncSession
             if (user.Name.Length != 0) deviceName = user.Name;
             userKnown?.Invoke(user.Name);
             Log($"端末名：{user.Name} / ID={user.UserId} / Palm OS {sys.OsVersion}");
-            string? path = registry.DataPath;
-            if (string.IsNullOrWhiteSpace(path)) { Stop("失敗：Pilot Desktop の Core\\Path が設定されていません。", Strings.Notify.ReasonCorePath); return false; }
+            string path = InitialSetup.Ensure(registry, localAppData ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log);
             if (!File.Exists(Path.Combine(path, "users.dat"))) { Stop($"失敗：users.dat がありません：{path}", string.Format(Strings.Notify.ReasonUsersDat, path)); return false; }
             var store = new AccountStore(path);
             settings = HotSyncSchedule.LoadSettings(schedulePath);

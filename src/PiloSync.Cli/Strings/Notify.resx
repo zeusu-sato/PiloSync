@@ -15,7 +15,6 @@
   <data name="RestoreSuccess" xml:space="preserve"><value>{0}: Restore succeeded</value></data>
   <data name="RestoreWarning" xml:space="preserve"><value>{0}: Restore succeeded, but some items couldn't be written. {1}</value></data>
   <data name="RestoreFailed" xml:space="preserve"><value>{0}: Restore failed. {1}</value></data>
-  <data name="ReasonCorePath" xml:space="preserve"><value>Pilot Desktop's Core\Path isn't set.</value></data>
   <data name="ReasonUsersDat" xml:space="preserve"><value>users.dat not found: {0}</value></data>
   <data name="ReasonNoAccount" xml:space="preserve"><value>The specified account doesn't exist.</value></data>
   <data name="ReasonNoAssign" xml:space="preserve"><value>Account to assign not found: {0}</value></data>

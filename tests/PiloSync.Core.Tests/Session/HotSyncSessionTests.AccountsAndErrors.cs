@@ -11,7 +11,7 @@ public sealed partial class HotSyncSessionTests
     public void FirstSyncAfterInitialSetupCreatesAccountAndBackup()
     {
         var registry = new FakePalmRegistry(); var lines = new List<string>();
-        InitialSetup.Run(registry, root, lines.Add);
+        InitialSetup.Ensure(registry, root, lines.Add);
         string target = Path.Combine(AppFolder.Resolve(root), "Palm OS Desktop");
         Assert.Equal(target, registry.DataPath);
         Assert.True(HotSyncSession.Run(new(new Device { TidyFailure = "ok" }), registry, lines.Add, () => Assert.Fail("abort"), schedulePath: Path.Combine(root, "schedule.json")));
@@ -21,6 +21,44 @@ public sealed partial class HotSyncSessionTests
         Assert.True(Directory.Exists(Path.Combine(folder, "Install")));
         Assert.True(Directory.Exists(Path.Combine(folder, "Backup")));
         Assert.True(File.Exists(Path.Combine(folder, "Backup", "Data.pdb")));
+    }
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void MissingCorePathSyncsAndBacksUp(bool otherRegistryValues, bool existingAccount)
+    {
+        string target = Path.Combine(AppFolder.Resolve(root), "Palm OS Desktop");
+        if (existingAccount)
+        {
+            Directory.CreateDirectory(target);
+            var store = new AccountStore(target);
+            store.Data.Users.Add(new() { Id = 300, Name = "User", Folder = "User" }); store.Save();
+        }
+        byte[]? before = existingAccount ? File.ReadAllBytes(Path.Combine(target, "users.dat")) : null;
+        var registry = new FakePalmRegistry { PcId = otherRegistryValues ? 123u : null };
+        if (before is not null) { InitialSetup.Ensure(registry, root, _ => { }); Assert.Equal(before, File.ReadAllBytes(Path.Combine(target, "users.dat"))); registry.DataPath = null; }
+        Assert.True(HotSyncSession.Run(new(new Device { TidyFailure = "ok" }), registry, _ => { }, () => Assert.Fail("abort"), schedulePath: Path.Combine(root, "schedule.json"), localAppData: root));
+        Assert.Equal(target, registry.DataPath);
+        Assert.Single(new AccountStore(target).Data.Users);
+        Assert.True(File.Exists(Path.Combine(target, "User", "Backup", "Data.pdb")));
+    }
+    [Fact]
+    public void RegistryWriteFailureStillBacksUp()
+    {
+        var registry = new InitialSetupTests.FailingRegistry { PcId = 123 };
+        var lines = new List<string>();
+        Assert.True(HotSyncSession.Run(new(new Device { TidyFailure = "ok" }), registry, lines.Add, () => Assert.Fail("abort"), schedulePath: Path.Combine(root, "schedule.json"), localAppData: root));
+        Assert.Contains(lines, line => line.Contains("警告："));
+        Assert.True(File.Exists(Path.Combine(AppFolder.Resolve(root), "Palm OS Desktop", "User", "Backup", "Data.pdb")));
+    }
+    [Fact]
+    public void DefaultPathWithoutUsersCreatesStore()
+    {
+        string target = Path.Combine(AppFolder.Resolve(root), "Palm OS Desktop");
+        var registry = new FakePalmRegistry { DataPath = target.ToUpperInvariant() + Path.DirectorySeparatorChar };
+        Assert.Equal(registry.DataPath, InitialSetup.Ensure(registry, root, _ => { }));
+        Assert.True(File.Exists(Path.Combine(target, "users.dat")));
     }
     [Fact]
     public void UnregisteredDeviceDoesNotWriteUserOrCreateAccount()
@@ -70,14 +108,12 @@ public sealed partial class HotSyncSessionTests
         var written = new DateTime(BinaryPrimitives.ReadUInt16BigEndian(date), date[2], date[3], date[4], date[5], date[6]);
         Assert.InRange(written, before, after); Assert.NotEqual(previous, written);
     }
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void MissingAccountDataEndsWithoutDeviceWrites(bool missingFile)
+    [Fact]
+    public void MissingAccountDataEndsWithoutDeviceWrites()
     {
-        var registry = new FakePalmRegistry { DataPath = missingFile ? root : null }; var device = new Device(); var lines = new List<string>();
+        var registry = new FakePalmRegistry { DataPath = root }; var device = new Device(); var lines = new List<string>();
         Assert.False(HotSyncSession.Run(new(device), registry, lines.Add, () => Assert.Fail("abort"), schedulePath: Path.Combine(root, "schedule.json")));
-        Assert.Contains(lines, l => l.Contains(missingFile ? "users.dat がありません" : "Core\\Path が設定されていません"));
+        Assert.Contains(lines, l => l.Contains("users.dat がありません"));
         Assert.DoesNotContain(device.Requests, r => r[0] == 0x11); Assert.Equal(0x2f, device.Requests[^1][0]);
         Assert.Single(lines, l => l.Contains("DLP 要求"));
         Assert.Null(registry.PcId); Assert.Empty(Directory.GetFiles(root));

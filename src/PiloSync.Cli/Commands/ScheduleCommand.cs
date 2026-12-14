@@ -3,12 +3,17 @@ using PiloSync.Protocol;
 namespace PiloSync.Cli;
 public static class ScheduleCommand
 {
+    public static IReadOnlyList<string>? Accounts(IPalmRegistry registry, string localAppData, Action<string> log)
+    {
+        string folder = InitialSetup.Ensure(registry, localAppData, log);
+        return File.Exists(Path.Combine(folder, "users.dat")) ? new AccountStore(folder).Data.Users.Select(u => u.Name).ToArray() : null;
+    }
     public static int Run(string[] args, string path, TextWriter output, Func<IReadOnlyList<string>?>? accounts = null)
     {
         var options = CommandLine.ParseSchedule(args);
         if (options.Action is "set" or "clear" or "on" or "off") HotSyncSchedule.Update(path, current =>
         {
-            if (current.Legacy) current = current.MigrateLegacy(accounts?.Invoke() ?? throw new ArgumentException("Core\\Path または users.dat がありません"));
+            if (current.Legacy) current = current.MigrateLegacy(accounts?.Invoke() ?? throw new ArgumentException("users.dat not found"));
             return options.Action is "set" or "clear"
                 ? current with { Times = options.Action == "set" ? options.Rows! : [] }
                 : current with { Devices = current.Devices.Where(d => d.Name != options.Name).Append(new ScheduleDevice(options.Name!, options.Action == "on" ? ScheduleDeviceState.On : ScheduleDeviceState.Off)).ToArray() };

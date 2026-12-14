@@ -1,11 +1,66 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Xunit;
 
 namespace PiloSync.Core.Tests;
 
 public class SourceEncodingTests
 {
+    private static string SolutionDirectory()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "PiloSync.sln")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+        return directory.FullName;
+    }
+
+    [Fact]
+    public void ResourceValuesDoNotContainCorruption()
+    {
+        var strings = Path.Combine(SolutionDirectory(), "src", "PiloSync.Cli", "Strings");
+        var errors = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(strings, "*.resx", SearchOption.AllDirectories))
+            foreach (var data in XDocument.Load(file).Root!.Elements("data"))
+            {
+                string value = (string?)data.Element("value") ?? "";
+                if (value.Contains("??") || (file.EndsWith(".ja.resx", StringComparison.OrdinalIgnoreCase) && value.Contains('\uFFFD')))
+                    errors.Add($"{file}: {data.Attribute("name")?.Value}");
+            }
+        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
+    }
+
+    [Fact]
+    public void JapaneseAndNeutralResourceKeysMatch()
+    {
+        var strings = Path.Combine(SolutionDirectory(), "src", "PiloSync.Cli", "Strings");
+        var files = Directory.EnumerateFiles(strings, "*.resx", SearchOption.AllDirectories).ToArray();
+        var neutral = files.Select(file => file.EndsWith(".ja.resx", StringComparison.OrdinalIgnoreCase) ? file[..^8] + ".resx" : file).Distinct().ToArray();
+        foreach (var file in neutral)
+        {
+            string japanese = file[..^5] + ".ja.resx";
+            Assert.True(File.Exists(file), $"Missing {file}");
+            Assert.True(File.Exists(japanese), $"Missing {japanese}");
+            static string[] Keys(string path) => XDocument.Load(path).Root!.Elements("data").Select(data => (string)data.Attribute("name")!).OrderBy(key => key, StringComparer.Ordinal).ToArray();
+            Assert.Equal(Keys(file), Keys(japanese));
+        }
+    }
+
+    [Fact]
+    public void JapaneseInstallerMessagesDoNotContainCorruption()
+    {
+        string section = "";
+        var errors = new List<string>();
+        foreach (string line in File.ReadLines(Path.Combine(SolutionDirectory(), "installer", "PiloSync.iss"), new UTF8Encoding(false, true)))
+        {
+            string trimmed = line.Trim();
+            if (trimmed.StartsWith('[') && trimmed.EndsWith(']')) section = trimmed;
+            else if ((section == "[CustomMessages]" || section == "[Messages]") && trimmed.StartsWith("japanese.", StringComparison.OrdinalIgnoreCase) && trimmed.Contains("??")) errors.Add(line);
+        }
+        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
+    }
+
     [Fact]
     public void SourceFilesDoNotContainMojibake()
     {

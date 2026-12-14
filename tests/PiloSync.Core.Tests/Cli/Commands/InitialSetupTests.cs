@@ -17,7 +17,7 @@ public sealed class InitialSetupTests : IDisposable
         string stock = Path.Combine(root, "stock"); Directory.CreateDirectory(stock);
         if (hasUsers) new AccountStore(stock).Save();
         var registry = new FakePalmRegistry { DataPath = stock }; var lines = new List<string>();
-        InitialSetup.Run(registry, root, lines.Add);
+        InitialSetup.Ensure(registry, root, lines.Add);
         Assert.Equal(stock, registry.DataPath); Assert.Empty(lines); Assert.False(Directory.Exists(Target));
         Assert.Equal(hasUsers, File.Exists(Path.Combine(stock, "users.dat")));
     }
@@ -25,12 +25,12 @@ public sealed class InitialSetupTests : IDisposable
     public void CreatesEmptyUsersOnce()
     {
         var registry = new FakePalmRegistry(); var lines = new List<string>();
-        InitialSetup.Run(registry, root, lines.Add);
+        InitialSetup.Ensure(registry, root, lines.Add);
         Assert.Equal(Target, registry.DataPath);
         string path = Path.Combine(Target, "users.dat"); byte[] before = File.ReadAllBytes(path);
         Assert.Empty(UsersDat.Read(before).Users);
         Assert.Single(lines); Assert.StartsWith("初期設定を作成しました：", lines[0]);
-        InitialSetup.Run(registry, root, lines.Add);
+        InitialSetup.Ensure(registry, root, lines.Add);
         Assert.Single(lines); Assert.Equal(before, File.ReadAllBytes(path));
     }
     [Fact]
@@ -39,22 +39,34 @@ public sealed class InitialSetupTests : IDisposable
         Directory.CreateDirectory(Target); string path = Path.Combine(Target, "users.dat");
         byte[] before = [42, 17, 3]; File.WriteAllBytes(path, before);
         var registry = new FakePalmRegistry(); var lines = new List<string>();
-        InitialSetup.Run(registry, root, lines.Add);
-        Assert.Null(registry.DataPath); Assert.Equal(before, File.ReadAllBytes(path));
-        Assert.Single(lines); Assert.Contains("初期設定は作成しません：", lines[0]);
+        InitialSetup.Ensure(registry, root, lines.Add);
+        Assert.Equal(Target, registry.DataPath); Assert.Equal(before, File.ReadAllBytes(path));
+        Assert.Empty(lines);
         Assert.Single(Directory.GetFiles(Target));
     }
     [Fact]
-    public void RegistryWriteFailureRemovesCreatedUsers()
+    public void RegistryWriteFailurePreservesCreatedUsers()
     {
         var registry = new FailingRegistry(); var lines = new List<string>();
-        InitialSetup.Run(registry, root, lines.Add);
-        Assert.Null(registry.DataPath); Assert.False(File.Exists(Path.Combine(Target, "users.dat")));
-        Assert.Single(lines); Assert.Contains("警告：", lines[0]); Assert.Contains("書き込み失敗", lines[0]);
-        var retry = new FakePalmRegistry(); InitialSetup.Run(retry, root, lines.Add);
+        InitialSetup.Ensure(registry, root, lines.Add);
+        Assert.Null(registry.DataPath); Assert.True(File.Exists(Path.Combine(Target, "users.dat")));
+        Assert.Contains(lines, line => line.Contains("警告：") && line.Contains("書き込み失敗"));
+        var retry = new FakePalmRegistry(); InitialSetup.Ensure(retry, root, lines.Add);
         Assert.Equal(Target, retry.DataPath); Assert.Empty(new AccountStore(Target).Data.Users);
     }
-    private sealed class FailingRegistry : IPalmRegistry
+    [Fact]
+    public void ScheduleMigratesUsingDefaultFolderWithoutCorePath()
+    {
+        Directory.CreateDirectory(Target);
+        var store = new AccountStore(Target);
+        store.Data.Users.Add(new() { Id = 300, Name = "User", Folder = "User" }); store.Save();
+        string schedule = Path.Combine(root, "schedule.json"); File.WriteAllText(schedule, "{\"times\":[\"1:00\"]}");
+        var registry = new FakePalmRegistry();
+        Assert.Equal(0, ScheduleCommand.Run(["schedule", "off", "User"], schedule, TextWriter.Null, () => ScheduleCommand.Accounts(registry, root, _ => { })));
+        Assert.Equal(Target, registry.DataPath);
+        Assert.Equal(ScheduleDeviceState.Off, HotSyncSchedule.LoadSettings(schedule).StateFor("User"));
+    }
+    public sealed class FailingRegistry : IPalmRegistry
     {
         public string? DataPath { get => null; set => throw new IOException("書き込み失敗"); }
         public uint? StockPcId => null;
