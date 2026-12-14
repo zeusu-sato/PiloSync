@@ -32,7 +32,7 @@ jobs:
           dotnet test tests/PiloSync.Core.Tests/PiloSync.Core.Tests.csproj -f net8.0 -c Release --no-restore
       - name: Publish and check executable
         run: |
-          dotnet publish src/PiloSync.Cli/PiloSync.Cli.csproj -f net8.0 -p:TargetFramework=net8.0 -r osx-arm64 --self-contained true -p:PublishSingleFile=true -c Release -p:PiloSyncTag=$RELEASE_TAG -p:ContinuousIntegrationBuild=true -p:DebugType=none -o artifacts/mac
+          dotnet publish src/PiloSync.Cli/PiloSync.Cli.csproj -f net8.0 -p:TargetFrameworks=net8.0 -r osx-arm64 --self-contained true -p:PublishSingleFile=true -c Release -p:PiloSyncTag=$RELEASE_TAG -p:ContinuousIntegrationBuild=true -p:DebugType=none -o artifacts/mac
           file artifacts/mac/pilosync-cli | grep -E 'Mach-O.*arm64'
           ./artifacts/mac/pilosync-cli --version
       - name: Check diag timeout

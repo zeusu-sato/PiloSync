@@ -25,7 +25,7 @@ jobs:
       - name: Check architecture
         run: test "$(uname -m)" = arm64
       - name: Publish
-        run: dotnet publish src/PiloSync.Cli/PiloSync.Cli.csproj -f net8.0 -p:TargetFramework=net8.0 -r osx-arm64 --self-contained true -p:PublishSingleFile=true -c Release -o artifacts/mac
+        run: dotnet publish src/PiloSync.Cli/PiloSync.Cli.csproj -f net8.0 -p:TargetFrameworks=net8.0 -r osx-arm64 --self-contained true -p:PublishSingleFile=true -c Release -o artifacts/mac
       - name: Check executable
         run: |
           file artifacts/mac/pilosync-cli
