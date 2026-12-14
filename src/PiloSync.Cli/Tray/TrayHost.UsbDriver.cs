@@ -12,7 +12,9 @@ public sealed class UsbDriverState
 {
     private readonly object gate = new();
     private readonly HashSet<string> notified = new(StringComparer.OrdinalIgnoreCase);
-    private bool missing, installing, blocked;
+    private bool missing, installing, blocked, notInstalled;
+    public bool NotInstalled { get { lock (gate) return notInstalled; } }
+    public void SetInstalled(bool installed) { lock (gate) notInstalled = !installed; }
     private readonly HashSet<string> blockedNotified = new(StringComparer.OrdinalIgnoreCase);
     private int generation;
     public int Generation { get { lock (gate) return generation; } }
@@ -35,8 +37,8 @@ public sealed class UsbDriverState
             return current.Where(id => blockedNotified.Add(id)).ToArray();
         }
     }
-    public bool TryStart() { lock (gate) { if (installing || !missing) return false; installing = true; return true; } }
-    public void Finish(bool success) { lock (gate) { installing = false; if (success) { missing = false; notified.Clear(); generation++; } } }
+    public bool TryStart() { lock (gate) { if (installing || !(missing || notInstalled)) return false; installing = true; return true; } }
+    public void Finish(bool success) { lock (gate) { installing = false; if (success) { missing = false; notInstalled = false; notified.Clear(); generation++; } } }
 }
 
 public static partial class TrayHost
@@ -85,6 +87,7 @@ public static partial class TrayHost
                         if (!checkedIds.TryGetValue(device.InstanceId, out var check) || check.Generation != generation)
                             checkedIds[device.InstanceId] = check = (generation, UsbDriverInstaller.IsInstalled());
                         bool installed = check.Installed;
+                        DriverState.SetInstalled(installed);
                         if (DriverState.Observe(device.InstanceId, installed)) ShowNotification(Strings.Tray.UsbTitle, Strings.Tray.UsbNotice, true);
                         Update();
                     }
@@ -97,6 +100,7 @@ public static partial class TrayHost
 
     private static void AddUsbDriverActions(ContextMenuStrip menu, NotifyIcon tray, Action<string> open)
     {
+        _ = Task.Run(() => { try { DriverState.SetInstalled(UsbDriverInstaller.IsInstalled()); } catch (Exception ex) { Log(ex.ToString()); } });
         var item = new ToolStripMenuItem(Strings.Tray.UsbMenu) { ToolTipText = Strings.Tray.UsbTip };
         menu.Items.Insert(1, item);
         var memoryItem = new ToolStripMenuItem(Strings.Tray.MemoryMenu);
@@ -116,7 +120,7 @@ public static partial class TrayHost
             catch (Exception ex) { Log(ex.ToString()); open("windowsdefender:"); }
         }
         memoryItem.Click += (_, _) => ShowMemorySettings();
-        menu.Opening += (_, _) => { item.Visible = DriverState.Status is UsbDriverStatus.Missing or UsbDriverStatus.Installing; item.Enabled = DriverState.Status != UsbDriverStatus.Installing; };
+        menu.Opening += (_, _) => { item.Visible = DriverState.NotInstalled || DriverState.Status is UsbDriverStatus.Missing or UsbDriverStatus.Installing; item.Enabled = DriverState.Status != UsbDriverStatus.Installing; };
         async void Install()
         {
             if (!DriverState.TryStart()) return;
@@ -127,6 +131,7 @@ public static partial class TrayHost
                 DriverState.Finish(result == UsbDriverResult.Installed);
                 Update();
                 if (result == UsbDriverResult.Installed) Notify(Strings.Tray.UsbTitle, Strings.Tray.UsbSuccess);
+                else if (result == UsbDriverResult.Cancelled) Notify(Strings.Tray.UsbTitle, Strings.Tray.UsbCancelled);
                 else if (result is UsbDriverResult.DownloadFailed or UsbDriverResult.InstallFailed)
                 {
                     Notify(Strings.Tray.UsbTitle, result == UsbDriverResult.DownloadFailed ? Strings.Tray.UsbDownloadFailed : Strings.Tray.UsbInstallFailed);

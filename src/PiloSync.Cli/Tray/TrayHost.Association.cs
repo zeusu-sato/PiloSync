@@ -7,6 +7,10 @@ public static partial class TrayHost
 {
     private static void AddAssociationItems(ContextMenuStrip menu)
     {
+        string folder = Environment.GetFolderPath(Environment.SpecialFolder.SendTo);
+        var sendTo = new ToolStripMenuItem(); menu.Items.Add(sendTo);
+        menu.Opening += (_, _) => { try { sendTo.Text = SendToShortcut.Exists(AppContext.BaseDirectory, folder) ? Strings.Tray.MenuSendToRemove : Strings.Tray.MenuSendTo; } catch (Exception ex) { Log(ex.ToString()); } };
+        sendTo.Click += (_, _) => { try { if (SendToShortcut.Exists(AppContext.BaseDirectory, folder)) { SendToShortcut.Remove(AppContext.BaseDirectory, folder); Notify(Strings.Tray.SendToTitle, Strings.Tray.SendToRemoved); } else { SendToShortcut.Create(); Notify(Strings.Tray.SendToTitle, Strings.Tray.SendToAdded); } } catch (Exception ex) { Log(ex.ToString()); Notify(Strings.Tray.SendToFailed, ex.Message); } };
         var addAssociation = new ToolStripMenuItem(Strings.Tray.MenuAssocAdd);
         var removeAssociation = new ToolStripMenuItem(Strings.Tray.MenuAssocRemove);
         menu.Items.Add(addAssociation); menu.Items.Add(removeAssociation);

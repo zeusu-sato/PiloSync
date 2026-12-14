@@ -10,7 +10,7 @@
   <data name="OutsideDataFolder" xml:space="preserve"><value>Paths outside the data folder are not allowed.</value></data>
   <data name="UserFolderLink" xml:space="preserve"><value>A user folder can't be a link.</value></data>
   <data name="DataFolderLink" xml:space="preserve"><value>The data folder can't be a link.</value></data>
-  <data name="AccountNameRequired" xml:space="preserve"><value>An account name is required.</value></data>
+  <data name="AccountNameRequired" xml:space="preserve"><value>A user name is required.</value></data>
   <data name="UserFolderUnavailable" xml:space="preserve"><value>Could not create a unique user folder name.</value></data>
   <data name="DlpTooLarge" xml:space="preserve"><value>DLP commands over 64 KB are not supported.</value></data>
   <data name="InvalidFileName" xml:space="preserve"><value>Invalid file name.</value></data>

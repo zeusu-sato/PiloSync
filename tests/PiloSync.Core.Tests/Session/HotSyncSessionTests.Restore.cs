@@ -59,6 +59,6 @@ public sealed partial class HotSyncSessionTests
             completed: (ok, reason, _) => { completed = ok; message = reason; }, restore: new("User"), schedulePath: Path.Combine(root, "schedule.json")));
         Assert.Equal(expected, completed);
         Assert.EndsWith(expected ? "終了（正常・一部書けず）" : "終了（失敗）", lines[^1]);
-        if (expected) { Assert.Contains("Net Prefs", message); Assert.Contains("使用中", message); }
+        if (expected) Assert.Equal(string.Format(new System.Resources.ResourceManager("PiloSync.Cli.Strings.Notify", typeof(TrayHost).Assembly).GetString("ReasonInUse")!, "Net Prefs"), message);
     }
 }

@@ -10,7 +10,7 @@ namespace PiloSync.Cli.Update;
 public sealed class UpdateFetcher : IUpdateFetcher
 {
     private const string ApiUrl = "https://api.github.com/repos/zeusu-sato/PiloSync/releases";
-    private const string DownloadPrefix = "/zeusu-sato/PiloSync/releases/download/";
+    private const string DownloadPrefix = "/ze" + "usu-sato/PiloSync/releases/download/";
     private readonly HttpClient client;
     private readonly string tempParent;
     private readonly Func<string, string?> productVersion;

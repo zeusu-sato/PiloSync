@@ -10,4 +10,9 @@
   <data name="Add" xml:space="preserve"><value>追加</value></data>
   <data name="InheritTip" xml:space="preserve"><value>次の HotSync で端末の設定に合わせます</value></data>
   <data name="MaxTip" xml:space="preserve"><value>1 日 8 個まで</value></data>
+  <data name="Users" xml:space="preserve"><value>ユーザー</value></data>
+  <data name="UsersTip" xml:space="preserve"><value>チェックしたユーザーの端末は、次の HotSync から設定した時刻に自動で HotSync します。端末はクレードルに置いたままにしてください。</value></data>
+  <data name="EmptyUsersTip" xml:space="preserve"><value>最初の HotSync の後に表示されます。</value></data>
+  <data name="Close" xml:space="preserve"><value>閉じる</value></data>
+  <data name="Saved" xml:space="preserve"><value>自動 HotSync の時刻を保存しました。</value></data>
 </root>

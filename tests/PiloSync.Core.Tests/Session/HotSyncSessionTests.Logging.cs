@@ -66,7 +66,8 @@ public sealed partial class HotSyncSessionTests
             progress: p => { progress.Add(p); session.Report(p); texts.Add(status.Snapshot().Text); if (throws) throw new InvalidOperationException("progress"); }, schedulePath: Path.Combine(root, "schedule.json")));
         Assert.Equal(new[] { new SyncProgress(SyncPhase.Install, 1, 1, "good.pdb"), new(SyncPhase.Backup, 1, 1, "Data") }, progress);
         Assert.True(success); Assert.Contains(lines, l => l.Contains("終了（正常）"));
-        Assert.Equal(new[] { "PiloSync：User インストール中 1/1 good.pdb", "PiloSync：User バックアップ中 1/1 Data" }, texts);
+        string Line(string phase, string name) => string.Format(new System.Resources.ResourceManager("PiloSync.Cli.Strings.Status", typeof(TrayHost).Assembly).GetString("Line")!, $"User {phase} 1/1 {name}");
+        Assert.Equal(new[] { Line(new System.Resources.ResourceManager("PiloSync.Cli.Strings.Status", typeof(TrayHost).Assembly).GetString("InstallSingle")!, "good.pdb"), Line(new System.Resources.ResourceManager("PiloSync.Cli.Strings.Status", typeof(TrayHost).Assembly).GetString("BackupSingle")!, "Data") }, texts);
     }
     [Fact]
     public void CompletionReportsSuccessAndDeviceUserName()

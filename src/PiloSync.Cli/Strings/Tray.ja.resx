@@ -68,4 +68,10 @@
   <data name="MemoryConfirm" xml:space="preserve"><value>メモリ整合性をオフにすると、セキュリティが低下する恐れがあります。オフにした後は再起動が必要です。シリアル接続には影響しません。</value></data>
   <data name="MemoryOpen" xml:space="preserve"><value>設定を開く</value></data>
   <data name="MemoryCancel" xml:space="preserve"><value>キャンセル</value></data>
+  <data name="FirstSyncFolders" xml:space="preserve"><value>ユーザーごとの Install・Backup フォルダは、最初の HotSync でここに作られます。</value></data>
+  <data name="SwitchBackDone" xml:space="preserve"><value>純正 HotSync に戻しました。次回サインインから純正 HotSync が起動します。PiloSync を終了します。</value></data>
+  <data name="UsbCancelled" xml:space="preserve"><value>USB ドライバーの導入をキャンセルしました。</value></data>
+  <data name="MenuSendToRemove" xml:space="preserve"><value>エクスプローラーの送るメニューから外す</value></data>
+  <data name="SendToAdded" xml:space="preserve"><value>送るメニューに追加しました。</value></data>
+  <data name="SendToRemoved" xml:space="preserve"><value>送るメニューから外しました。</value></data>
 </root>

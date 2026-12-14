@@ -16,8 +16,8 @@
   <data name="RestoreWarning" xml:space="preserve"><value>{0}：復元 成功 一部書けず {1}</value></data>
   <data name="RestoreFailed" xml:space="preserve"><value>{0}：復元 失敗 {1}</value></data>
   <data name="ReasonUsersDat" xml:space="preserve"><value>users.dat がありません：{0}</value></data>
-  <data name="ReasonNoAccount" xml:space="preserve"><value>指定したアカウントがありません</value></data>
-  <data name="ReasonNoAssign" xml:space="preserve"><value>指定した既存のアカウントがありません：{0}</value></data>
+  <data name="ReasonNoAccount" xml:space="preserve"><value>指定したユーザーがありません</value></data>
+  <data name="ReasonNoAssign" xml:space="preserve"><value>指定した既存のユーザーがありません：{0}</value></data>
   <data name="ReasonPlan" xml:space="preserve"><value>復元計画に失敗があります</value></data>
   <data name="ReasonRestore" xml:space="preserve"><value>復元に失敗があります</value></data>
   <data name="ReasonInUse" xml:space="preserve"><value>使用中で書けなかったシステム DB：{0}</value></data>

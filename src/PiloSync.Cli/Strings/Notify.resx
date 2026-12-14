@@ -16,8 +16,8 @@
   <data name="RestoreWarning" xml:space="preserve"><value>{0}: Restore succeeded, but some items couldn't be written. {1}</value></data>
   <data name="RestoreFailed" xml:space="preserve"><value>{0}: Restore failed. {1}</value></data>
   <data name="ReasonUsersDat" xml:space="preserve"><value>users.dat not found: {0}</value></data>
-  <data name="ReasonNoAccount" xml:space="preserve"><value>The specified account doesn't exist.</value></data>
-  <data name="ReasonNoAssign" xml:space="preserve"><value>Account to assign not found: {0}</value></data>
+  <data name="ReasonNoAccount" xml:space="preserve"><value>The specified user doesn't exist.</value></data>
+  <data name="ReasonNoAssign" xml:space="preserve"><value>User to assign not found: {0}</value></data>
   <data name="ReasonPlan" xml:space="preserve"><value>The restore plan has errors.</value></data>
   <data name="ReasonRestore" xml:space="preserve"><value>Some items failed to restore.</value></data>
   <data name="ReasonInUse" xml:space="preserve"><value>System databases in use: {0}</value></data>

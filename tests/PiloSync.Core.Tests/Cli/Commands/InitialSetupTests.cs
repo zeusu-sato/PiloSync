@@ -10,6 +10,13 @@ public sealed class InitialSetupTests : IDisposable
     private string Target => Path.Combine(AppFolder.Resolve(root), "Palm OS Desktop");
     public InitialSetupTests() => Directory.CreateDirectory(root);
     public void Dispose() => Directory.Delete(root, true);
+    [Fact] public void RestoreRequiresAnExistingBackupFile()
+    {
+        var store = new AccountStore(root); Assert.False(TrayHost.HasBackups(store));
+        store.Data.Users.Add(new() { Id = 1, Name = "User", Folder = "User" }); Assert.False(TrayHost.HasBackups(store));
+        string backup = Path.Combine(root, "User", "Backup"); Directory.CreateDirectory(backup); Assert.False(TrayHost.HasBackups(store));
+        File.WriteAllText(Path.Combine(backup, "data.pdb"), "test"); Assert.True(TrayHost.HasBackups(store));
+    }
     [Theory]
     [InlineData(false)] [InlineData(true)]
     public void ExistingPathIsUnchangedEvenWithoutUsers(bool hasUsers)

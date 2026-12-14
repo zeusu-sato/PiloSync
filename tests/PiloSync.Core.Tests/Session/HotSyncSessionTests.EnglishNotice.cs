@@ -23,5 +23,5 @@ public sealed partial class HotSyncSessionTests
         Assert.Equal($"User: Failed. users.dat not found: {root}", EnglishNotice(new FakePalmRegistry { DataPath = root }, null, "User"));
     [Fact]
     public void FailureReasonIsEnglishWhenRestoreAccountIsMissing() =>
-        Assert.Equal("User: Restore failed. The specified account doesn't exist.", EnglishNotice(Registry(), new("Nobody"), "User"));
+        Assert.Equal("User: Restore failed. The specified user doesn't exist.", EnglishNotice(Registry(), new("Nobody"), "User"));
 }

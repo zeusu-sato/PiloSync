@@ -18,17 +18,20 @@ public static partial class TrayHost
             var settings = HotSyncSchedule.LoadSettings(path);
             if (settings.Legacy) settings = HotSyncSchedule.Update(path, current => current.MigrateLegacy(accounts));
             DayOfWeek[] days = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
-            var form = new Form { Text = Strings.Schedule.Title, ClientSize = new(610, 236), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen };
-            var users = new CheckedListBox { Location = new(12, 12), Size = new(180, 170), CheckOnClick = true };
-            var grid = new DataGridView { Location = new(202, 12), Size = new(396, 170), AllowUserToAddRows = false, AllowUserToDeleteRows = false, AllowUserToResizeColumns = false, AllowUserToResizeRows = false, RowHeadersVisible = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, ScrollBars = ScrollBars.Vertical, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill };
+            var form = new Form { Text = Strings.Schedule.Title, ClientSize = new(610, 260), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen };
+            var userLabel = new Label { Text = Strings.Schedule.Users, Location = new(12, 12), AutoSize = true };
+            var users = new CheckedListBox { Enabled = accounts.Length > 0, Location = new(12, 36), Size = new(180, 170), CheckOnClick = true };
+            var grid = new DataGridView { Location = new(202, 36), Size = new(396, 170), AllowUserToAddRows = false, AllowUserToDeleteRows = false, AllowUserToResizeColumns = false, AllowUserToResizeRows = false, RowHeadersVisible = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, ScrollBars = ScrollBars.Vertical, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill };
             grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = Strings.Schedule.Time, ReadOnly = true, FillWeight = 150, SortMode = DataGridViewColumnSortMode.NotSortable });
             foreach (string name in Strings.Schedule.Weekdays.Split(','))
                 grid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = name, SortMode = DataGridViewColumnSortMode.NotSortable });
-            var picker = new DateTimePicker { Location = new(202, 196), Size = new(96, 27), Format = DateTimePickerFormat.Custom, CustomFormat = "H:mm", ShowUpDown = true, Value = DateTime.Today };
-            var add = new Button { Text = Strings.Schedule.Add, Location = new(308, 194), Size = new(60, 30) };
-            var remove = new Button { Text = Strings.Tray.Delete, Location = new(378, 194), Size = new(60, 30), Enabled = false };
-            var tip = new ToolTip(); bool refreshing = false; bool tipped = false; int hoverIndex = -1;
-            form.Controls.AddRange([users, grid, picker, add, remove]); form.AcceptButton = add;
+            var picker = new DateTimePicker { Location = new(202, 220), Size = new(96, 27), Format = DateTimePickerFormat.Custom, CustomFormat = "H:mm", ShowUpDown = true, Value = DateTime.Today };
+            var add = new Button { Text = Strings.Schedule.Add, Location = new(308, 218), Size = new(60, 30) };
+            var remove = new Button { Text = Strings.Tray.Delete, Location = new(378, 218), Size = new(60, 30), Enabled = false };
+            var close = new Button { Text = Strings.Schedule.Close, Location = new(518, 218), Size = new(80, 30), DialogResult = DialogResult.Cancel };
+            var tip = new ToolTip(); tip.SetToolTip(userLabel, Strings.Schedule.UsersTip); tip.SetToolTip(users, accounts.Length == 0 ? Strings.Schedule.EmptyUsersTip : Strings.Schedule.UsersTip);
+            bool changed = false; bool refreshing = false; bool tipped = false; bool emptyTipped = false; int hoverIndex = -1;
+            form.Controls.AddRange([userLabel, users, grid, picker, add, remove, close]); form.AcceptButton = add; form.CancelButton = close;
             int? SelectedMinutes() => grid.SelectedRows.Count > 0 ? (int?)grid.SelectedRows[0].Tag : null;
             void Reload(ScheduleSettings value, int? selected = null)
             {
@@ -57,7 +60,17 @@ public static partial class TrayHost
             }
             void Save(Func<ScheduleSettings, ScheduleSettings> change, int? selected)
             {
-                try { Reload(HotSyncSchedule.Update(path, current => change(current.MigrateLegacy(accounts))), selected); }
+                try
+                {
+                    bool modified = false;
+                    var updated = HotSyncSchedule.Update(path, current =>
+                    {
+                        var before = current.MigrateLegacy(accounts); var after = change(before);
+                        modified = System.Text.Json.JsonSerializer.Serialize(before) != System.Text.Json.JsonSerializer.Serialize(after);
+                        return after;
+                    });
+                    changed |= modified; Reload(updated, selected);
+                }
                 catch (Exception ex)
                 {
                     Log(ex.ToString()); MessageBox.Show(form, ex.Message, Strings.Schedule.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -121,13 +134,19 @@ public static partial class TrayHost
             remove.Click += (_, _) => { int? selected = SelectedMinutes(); if (selected is int minutes) Save(current => current with { Times = current.Times.Where(t => t.Minutes != minutes).ToArray() }, null); };
             form.MouseMove += (_, e) =>
             {
+                bool overEmpty = !users.Enabled && users.Bounds.Contains(e.Location);
+                if (overEmpty != emptyTipped)
+                {
+                    emptyTipped = overEmpty;
+                    if (overEmpty) tip.Show(Strings.Schedule.EmptyUsersTip, form, e.X, e.Y + 20); else tip.Hide(form);
+                }
                 bool over = !add.Enabled && add.Bounds.Contains(e.Location);
                 if (over == tipped) return;
                 tipped = over;
                 if (over) tip.Show(Strings.Schedule.MaxTip, form, add.Right, add.Bottom); else tip.Hide(form);
             };
             scheduleForm = form;
-            form.FormClosed += (_, _) => { scheduleForm = null; tip.Dispose(); form.Dispose(); };
+            form.FormClosed += (_, _) => { scheduleForm = null; tip.Dispose(); form.Dispose(); if (changed) Notify(Strings.Schedule.Title, Strings.Schedule.Saved); };
             form.Show(); Reload(settings);
         }
         catch (Exception ex) { Log(ex.ToString()); Notify(Strings.Schedule.Title, ex.Message); }

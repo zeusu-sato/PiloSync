@@ -7,6 +7,17 @@ public static class SendToShortcut
     public static (string Target, string Shortcut) Paths(string executableFolder, string sendToFolder) =>
         (Path.Combine(executableFolder, "PiloSync.exe"), Path.Combine(sendToFolder, Strings.Setup.SendToName + ".lnk"));
     public static string Create() => Create(AppContext.BaseDirectory, Environment.GetFolderPath(Environment.SpecialFolder.SendTo));
+    private static IEnumerable<string> OwnLinks(string executableFolder, string sendToFolder)
+    {
+        string target = Paths(executableFolder, sendToFolder).Target;
+        foreach (string name in new[] { "PiloSync（Palm にインストール）", "PiloSync で Palm にインストール", "PiloSync - Install to Palm" })
+        {
+            string path = Path.Combine(sendToFolder, name + ".lnk");
+            if (File.Exists(path) && string.Equals(Path.GetFullPath(ReadTarget(path)), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase)) yield return path;
+        }
+    }
+    public static bool Exists(string executableFolder, string sendToFolder) => OwnLinks(executableFolder, sendToFolder).Any();
+    public static void Remove(string executableFolder, string sendToFolder) { foreach (string path in OwnLinks(executableFolder, sendToFolder)) File.Delete(path); }
     public static string Create(string executableFolder, string sendToFolder)
     {
         var (target, shortcut) = Paths(executableFolder, sendToFolder);

@@ -5,8 +5,8 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Title" xml:space="preserve"><value>Install to Device</value></data>
-  <data name="NoAccounts" xml:space="preserve"><value>HotSync your handheld first.</value></data>
-  <data name="Accounts" xml:space="preserve"><value>Accounts</value></data>
+  <data name="NoAccounts" xml:space="preserve"><value>HotSync your handheld first. Each user's Install folder is created then.</value></data>
+  <data name="Accounts" xml:space="preserve"><value>Users</value></data>
   <data name="AccountsTip" xml:space="preserve"><value>You can select more than one</value></data>
   <data name="Files" xml:space="preserve"><value>Files</value></data>
   <data name="FilesTip" xml:space="preserve"><value>Drag and drop files here</value></data>
@@ -22,7 +22,7 @@
   <data name="NotCancelled" xml:space="preserve"><value>Files Not Cancelled</value></data>
   <data name="NotAdded" xml:space="preserve"><value>Files Not Added</value></data>
   <data name="FileFilter" xml:space="preserve"><value>Palm Files|*.prc;*.pdb;*.pqa</value></data>
-  <data name="PickPrompt" xml:space="preserve"><value>Select an account and a file.</value></data>
+  <data name="PickPrompt" xml:space="preserve"><value>Select a user and a file.</value></data>
   <data name="Overwrite" xml:space="preserve"><value>Overwrite {1} for {0}?</value></data>
   <data name="OverwriteTitle" xml:space="preserve"><value>Confirm Overwrite</value></data>
   <data name="Queued" xml:space="preserve"><value>Will install on {0} at the next HotSync. Files: {1}</value></data>

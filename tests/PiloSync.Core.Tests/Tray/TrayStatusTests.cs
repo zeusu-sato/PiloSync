@@ -4,8 +4,18 @@ using Xunit;
 
 namespace PiloSync.Core.Tests;
 
-public sealed class TrayStatusTests
+public sealed class TrayStatusTests : IDisposable
 {
+    private readonly System.Globalization.CultureInfo previous = System.Globalization.CultureInfo.CurrentUICulture;
+    public TrayStatusTests() => System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("ja-JP");
+    public void Dispose() => System.Globalization.CultureInfo.CurrentUICulture = previous;
+    [Fact] public void MissingDriverCanBeInstalledWithoutADevice()
+    {
+        var state = new UsbDriverState(); Assert.False(state.TryStart());
+        state.SetInstalled(false); Assert.Equal(UsbDriverStatus.None, state.Status); Assert.True(state.TryStart());
+        state.Finish(false); Assert.True(state.TryStart()); state.Finish(true);
+        Assert.False(state.NotInstalled); Assert.False(state.TryStart());
+    }
     [Fact]
     public void MemoryIntegrityStateClearsButDoesNotRenotifySameDevice()
     {

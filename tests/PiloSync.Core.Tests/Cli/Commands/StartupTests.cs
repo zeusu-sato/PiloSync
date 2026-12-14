@@ -7,6 +7,7 @@ public class StartupTests
     {
         public string Executable => @"C:\Example Sync\PiloSync.exe";
         public bool StockRunning => true;
+        public bool StockInstalled { get; set; }
         public List<StartupItem>? State;
         public string? Command;
         public int Writes, Disabled, Restored;
@@ -23,6 +24,15 @@ public class StartupTests
         public void Restore(StartupItem item) { Restored++; Writes++; RestoredItems.Add(item); }
         public string? GetPiloSync() => Command;
         public void SetPiloSync(string? command) { Command = command; Writes++; }
+    }
+    [Fact] public void SwitchBackRequiresStateOrStockInstallation()
+    {
+        var env = new Fake { Discovered = [new("PiloSync", "PiloSync", "")], Protected = [] };
+        Assert.False(StartupCommand.CanSwitchBack(env));
+        env.State = []; Assert.True(StartupCommand.CanSwitchBack(env)); env.State = null;
+        env.StockInstalled = true; Assert.True(StartupCommand.CanSwitchBack(env)); env.StockInstalled = false;
+        env.Discovered.Add(new("Run", "HotSync", "")); Assert.True(StartupCommand.CanSwitchBack(env)); env.Discovered.Clear();
+        env.Protected.Add(new("HotSync", true)); Assert.True(StartupCommand.CanSwitchBack(env));
     }
     [Fact] public void MenuRestorePreservesDisabledApprovalBytes()
     {

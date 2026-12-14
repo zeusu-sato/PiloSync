@@ -34,7 +34,7 @@ public class InstallHandoffTests
     public void SendToPathsUseLauncherAndRequestedFolder()
     {
         var paths = SendToShortcut.Paths(@"C:\Example\bin", @"C:\Example\SendTo");
-        Assert.Equal(@"C:\Example\bin\PiloSync.exe", paths.Target); Assert.Equal(@"C:\Example\SendTo\PiloSync で Palm にインストール.lnk", paths.Shortcut);
+        Assert.Equal(@"C:\Example\bin\PiloSync.exe", paths.Target); Assert.Equal(Path.Combine(@"C:\Example\SendTo", new System.Resources.ResourceManager("PiloSync.Cli.Strings.Setup", typeof(TrayHost).Assembly).GetString("SendToName")! + ".lnk"), paths.Shortcut);
     }
     [Fact]
     public void SendToNameIsEnglishInEnglishUi()

@@ -177,11 +177,6 @@ public static partial class TrayHost
             string? launcherVersion = Environment.GetEnvironmentVariable("PILOSYNC_LAUNCHER_VERSION");
             string versionText = FormatVersion(UpdateFetcher.CurrentTag, launcherVersion, Strings.Tray.DevBuild);
             Log($"{versionText} を起動");
-            menu.Items.Add(Strings.Tray.MenuSendTo, null, (_, _) =>
-            {
-                try { Notify(Strings.Tray.SendToTitle, SendToShortcut.Create()); }
-                catch (Exception ex) { Log(ex.ToString()); Notify(Strings.Tray.SendToFailed, ex.Message); }
-            });
             AddAssociationItems(menu);
             pipeWorker = Task.Run(() => InstallPipe.Listen(paths => control.BeginInvoke((Action)(() => SelectInstall(paths))), Log, pipeStop.Token));
             if (installFiles.Length > 0) control.BeginInvoke((Action)(() => SelectInstall(installFiles)));

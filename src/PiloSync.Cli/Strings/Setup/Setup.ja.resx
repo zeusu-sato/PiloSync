@@ -20,4 +20,8 @@
   <data name="StepAutostart" xml:space="preserve"><value>自動起動の移行</value></data>
   <data name="HotSyncBusy" xml:space="preserve"><value>HotSync 中のため保存先を移動しませんでした</value></data>
   <data name="MoveFailed" xml:space="preserve"><value>保存先の移行に失敗しました：{0}</value></data>
+  <data name="UsbTitle" xml:space="preserve"><value>USB ドライバー</value></data>
+  <data name="UsbInstalled" xml:space="preserve"><value>USB ドライバーを導入しました。</value></data>
+  <data name="UsbCancelled" xml:space="preserve"><value>USB ドライバーの導入をキャンセルしました。トレイメニューの「USB ドライバーの導入」からいつでも導入できます。</value></data>
+  <data name="UsbFailed" xml:space="preserve"><value>USB ドライバーを導入できません。入手先を開きます。</value></data>
 </root>

@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using System.Windows.Forms;
+using System.Runtime.InteropServices;
 using PiloSync.Core;
 
 namespace PiloSync.Cli;
 
 public static partial class TrayHost
 {
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr handle);
     public static string FormatVersion(string? tag, string? launcher, string dev)
     {
         string version = tag ?? dev;
@@ -41,9 +43,10 @@ public static partial class TrayHost
         {
             try
             {
-                var store = new AccountStore(InitialSetup.Ensure(new PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log));
+                string path = InitialSetup.Ensure(new PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log);
+                var store = new AccountStore(path);
                 var accounts = store.Data.Users.ToArray();
-                if (accounts.Length == 0) Notify("PiloSync", Strings.Install.NoAccounts);
+                if (accounts.Length == 0) { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); Notify("PiloSync", Strings.Tray.FirstSyncFolders); }
                 else if (accounts.Length == 1) OpenFolder(store, accounts[0], isBackup);
             }
             catch (Exception ex) { Log(ex.ToString()); Notify(Strings.Tray.CantOpen, ex.Message); }
@@ -62,14 +65,16 @@ public static partial class TrayHost
             }
             catch (Exception ex) { Log(ex.ToString()); install.DropDownItems.Clear(); backup.DropDownItems.Clear(); }
         };
-        tray.MouseUp += (_, e) => { if (e.Button == MouseButtons.Left) menu.Show(Cursor.Position); };
+        tray.MouseUp += (_, e) => { if (e.Button != MouseButtons.Left || menu.Visible) return; var show = typeof(NotifyIcon).GetMethod("ShowContextMenu", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic); if (show is not null) show.Invoke(tray, null); else { SetForegroundWindow(menu.Handle); menu.Show(Cursor.Position); } };
         var restore = new ToolStripMenuItem(Strings.Tray.SwitchBack);
-        menu.Items.Insert(menu.Items.IndexOf(pause), new ToolStripSeparator());
+        var separator = new ToolStripSeparator();
+        menu.Items.Insert(menu.Items.IndexOf(pause), separator);
         menu.Items.Insert(menu.Items.IndexOf(pause), restore);
+        menu.Opening += (_, _) => { try { restore.Visible = separator.Visible = StartupCommand.CanSwitchBack(new StartupEnvironment()); } catch (Exception ex) { Log(ex.ToString()); restore.Visible = separator.Visible = true; } };
         restore.Click += (_, _) =>
         {
             if (MessageBox.Show(Strings.Tray.SwitchBackConfirm, Strings.Tray.SwitchBack, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-            try { StartupCommand.Restore(new StartupEnvironment(), TextWriter.Null); exit(); }
+            try { StartupCommand.Restore(new StartupEnvironment(), TextWriter.Null); MessageBox.Show(Strings.Tray.SwitchBackDone, Strings.Tray.SwitchBack, MessageBoxButtons.OK, MessageBoxIcon.Information); exit(); }
             catch (Exception ex) { Log(ex.ToString()); Notify("PiloSync", string.Format(Strings.Tray.StartupFailed, ex.Message)); }
         };
     }

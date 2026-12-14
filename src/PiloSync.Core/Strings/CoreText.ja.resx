@@ -10,7 +10,7 @@
   <data name="OutsideDataFolder" xml:space="preserve"><value>保存先の外は使えません。</value></data>
   <data name="UserFolderLink" xml:space="preserve"><value>ユーザーフォルダにリンクは使えません。</value></data>
   <data name="DataFolderLink" xml:space="preserve"><value>保存先にリンクは使えません。</value></data>
-  <data name="AccountNameRequired" xml:space="preserve"><value>アカウント名が必要です。</value></data>
+  <data name="AccountNameRequired" xml:space="preserve"><value>ユーザー名が必要です。</value></data>
   <data name="UserFolderUnavailable" xml:space="preserve"><value>ユーザーフォルダ名を確保できません。</value></data>
   <data name="DlpTooLarge" xml:space="preserve"><value>64K を超える DLP コマンドは未対応です</value></data>
   <data name="InvalidFileName" xml:space="preserve"><value>不正なファイル名です。</value></data>

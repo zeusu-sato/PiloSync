@@ -44,6 +44,12 @@ public class SourceEncodingTests
             Assert.True(File.Exists(japanese), $"Missing {japanese}");
             static string[] Keys(string path) => XDocument.Load(path).Root!.Elements("data").Select(data => (string)data.Attribute("name")!).OrderBy(key => key, StringComparer.Ordinal).ToArray();
             Assert.Equal(Keys(file), Keys(japanese));
+            static Dictionary<string, string> Values(string path) => XDocument.Load(path).Root!.Elements("data").ToDictionary(data => (string)data.Attribute("name")!, data => (string?)data.Element("value") ?? "");
+            static int[] Arguments(string value) => Regex.Matches(value, @"(?<!\{)\{(\d+)(?:[,\:][^{}]*)?\}(?!\})").Select(match => int.Parse(match.Groups[1].Value)).Distinct().Order().ToArray();
+            var englishValues = Values(file);
+            var japaneseValues = Values(japanese);
+            foreach (var key in englishValues.Keys)
+                Assert.True(Arguments(englishValues[key]).SequenceEqual(Arguments(japaneseValues[key])), $"Format arguments differ: {file}, {key}");
         }
     }
 

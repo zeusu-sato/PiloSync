@@ -19,6 +19,7 @@ public static class ListenerSupervisor
 
 public static partial class TrayHost
 {
+    public static bool HasBackups(PiloSync.Core.AccountStore store) => store.Data.Users.Any(account => { string folder = Path.Combine(store.GetUserFolder(account), "Backup"); return Directory.Exists(folder) && Directory.EnumerateFiles(folder).Any(); });
     private static void AddDeviceActions(ContextMenuStrip menu, Func<bool> paused, Action refreshStatus)
     {
         var restore = menu.Items.Add(Strings.Device.MenuRestore);
@@ -35,7 +36,7 @@ public static partial class TrayHost
     {
         string path = InitialSetup.Ensure(new PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log);
         var store = new PiloSync.Core.AccountStore(path);
-        if (store.Data.Users.Count == 0) { Notify(Strings.Device.RestoreTitle, Strings.Device.NoAccounts); return; }
+        if (!HasBackups(store)) { Notify(Strings.Device.RestoreTitle, Strings.Device.NoAccounts); return; }
         using var form = new Form { Text = Strings.Device.RestoreTitle, ClientSize = new(540, 280), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen };
         using var list = new ListBox { Location = new(12, 12), Size = new(516, 210), HorizontalScrollbar = true };
         var accounts = store.Data.Users.ToArray();

@@ -6,16 +6,18 @@ namespace PiloSync.Core.Tests;
 public sealed class SendToShortcutTests : IDisposable
 {
     private readonly string root = Path.Combine(Path.GetTempPath(), "PiloSyncSendTo-" + Guid.NewGuid().ToString("N"));
+    private readonly System.Globalization.CultureInfo previous = System.Globalization.CultureInfo.CurrentUICulture;
     private string Bin => Path.Combine(root, "bin");
     private string SendTo => Path.Combine(root, "SendTo");
     private string Own => Path.Combine(Bin, "PiloSync.exe");
     private string Other => Path.Combine(Bin, "Other.exe");
     public SendToShortcutTests()
     {
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("ja-JP");
         Directory.CreateDirectory(Bin); Directory.CreateDirectory(SendTo);
         File.WriteAllBytes(Own, [0]); File.WriteAllBytes(Other, [0]);
     }
-    public void Dispose() { try { Directory.Delete(root, true); } catch (IOException) { } }
+    public void Dispose() { System.Globalization.CultureInfo.CurrentUICulture = previous; try { Directory.Delete(root, true); } catch (IOException) { } }
 
     private string Link(string name, string target)
     {
@@ -24,6 +26,16 @@ public sealed class SendToShortcutTests : IDisposable
         return path;
     }
     private static string Target(string path) => SendToShortcut.ReadTarget(path);
+
+    [Fact] public void ExistsAndRemoveOnlyAffectOurShortcut()
+    {
+        string current = SendToShortcut.Paths(Bin, SendTo).Shortcut;
+        Assert.False(SendToShortcut.Exists(Bin, SendTo));
+        Link(Path.GetFileNameWithoutExtension(current), Other);
+        Assert.False(SendToShortcut.Exists(Bin, SendTo)); SendToShortcut.Remove(Bin, SendTo); Assert.True(File.Exists(current));
+        File.Delete(current); SendToShortcut.Create(Bin, SendTo);
+        Assert.True(SendToShortcut.Exists(Bin, SendTo)); SendToShortcut.Remove(Bin, SendTo); Assert.False(File.Exists(current));
+    }
 
     [Fact]
     public void RemovesOldAndOtherLanguageShortcutsToPiloSync()

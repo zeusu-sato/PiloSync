@@ -1,8 +1,33 @@
 using PiloSync.Cli;
+using PiloSync.Cli.UsbDriver;
 using Xunit;
 namespace PiloSync.Core.Tests;
 public class CommandLineTests
 {
+    [Fact]
+    public void UsbDriverArgumentsAreValidated()
+    {
+        Assert.False(UsbDriverCommand.ParseSetup(["install-usb-driver"]));
+        Assert.True(UsbDriverCommand.ParseSetup(["install-usb-driver", "--setup"]));
+        Assert.Throws<ArgumentException>(() => UsbDriverCommand.ParseSetup([]));
+        Assert.Throws<ArgumentException>(() => UsbDriverCommand.ParseSetup(["install-usb-driver", "--other"]));
+        Assert.Throws<ArgumentException>(() => UsbDriverCommand.ParseSetup(["install-usb-driver", "--setup", "extra"]));
+    }
+    [Theory]
+    [InlineData("en-US", UsbDriverResult.Installed, "The USB driver is installed.")]
+    [InlineData("en-US", UsbDriverResult.Cancelled, "USB driver installation was cancelled. You can install it anytime from the tray menu: Install USB Driver.")]
+    [InlineData("en-US", UsbDriverResult.DownloadFailed, "Could not install the USB driver. Opening the download page.")]
+    [InlineData("en-US", UsbDriverResult.InstallFailed, "Could not install the USB driver. Opening the download page.")]
+    [InlineData("ja-JP", UsbDriverResult.Installed, "USB ドライバーを導入しました。")]
+    [InlineData("ja-JP", UsbDriverResult.Cancelled, "USB ドライバーの導入をキャンセルしました。トレイメニューの「USB ドライバーの導入」からいつでも導入できます。")]
+    [InlineData("ja-JP", UsbDriverResult.DownloadFailed, "USB ドライバーを導入できません。入手先を開きます。")]
+    [InlineData("ja-JP", UsbDriverResult.InstallFailed, "USB ドライバーを導入できません。入手先を開きます。")]
+    public void UsbDriverSetupMessagesMatchResult(string culture, UsbDriverResult result, string expected)
+    {
+        var original = System.Globalization.CultureInfo.CurrentUICulture;
+        try { System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(culture); Assert.Equal(expected, UsbDriverCommand.SetupMessage(result)); }
+        finally { System.Globalization.CultureInfo.CurrentUICulture = original; }
+    }
     [Fact]
     public void RestoreParsesAllOptions()
     {

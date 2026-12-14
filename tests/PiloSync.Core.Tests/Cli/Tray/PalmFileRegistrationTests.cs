@@ -26,7 +26,7 @@ public class PalmFileRegistrationTests
             registration.Register(exe);
             registration.Register(exe);
             Assert.True(registration.IsRegistered());
-            using (var key = root.OpenSubKey("PiloSync.PalmFile")) Assert.Equal("Palm のファイル", key!.GetValue("FriendlyTypeName"));
+            using (var key = root.OpenSubKey("PiloSync.PalmFile")) Assert.Equal(new System.Resources.ResourceManager("PiloSync.Cli.Strings.Tray", typeof(TrayHost).Assembly).GetString("PalmFileType")!, key!.GetValue("FriendlyTypeName"));
             using (var key = root.OpenSubKey(@"PiloSync.PalmFile\DefaultIcon")) Assert.Equal(exe + ",0", key!.GetValue(""));
             foreach (string keyPath in new[] { @"PiloSync.PalmFile\shell\open\command", @"Applications\PiloSync.exe\shell\open\command" })
                 using (var key = root.OpenSubKey(keyPath)) Assert.Equal("\"" + exe + "\" \"%1\"", key!.GetValue(""));

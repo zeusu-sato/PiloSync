@@ -8,7 +8,7 @@
   <data name="MenuCancelRestore" xml:space="preserve"><value>Cancel Restore: {0}</value></data>
   <data name="RestoreCancelled" xml:space="preserve"><value>Device restore cancelled.</value></data>
   <data name="RestoreTitle" xml:space="preserve"><value>Restore Device</value></data>
-  <data name="NoAccounts" xml:space="preserve"><value>No accounts to restore.</value></data>
+  <data name="NoAccounts" xml:space="preserve"><value>No backups to restore.</value></data>
   <data name="FileCountZero" xml:space="preserve"><value>0 files</value></data>
   <data name="FileCountOne" xml:space="preserve"><value>1 file</value></data>
   <data name="FileCountMany" xml:space="preserve"><value>{0} files</value></data>
