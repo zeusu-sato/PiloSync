@@ -23,7 +23,18 @@ public static partial class TrayHost
     private static void AddDeviceActions(ContextMenuStrip menu, Func<bool> paused, Action refreshStatus)
     {
         var restore = menu.Items.Add(Strings.Device.MenuRestore);
-        menu.Opening += (_, _) => { var request = NextSync.Current; restore.Text = request is null ? Strings.Device.MenuRestore : string.Format(Strings.Device.MenuCancelRestore, request.AccountName); };
+        menu.Opening += (_, _) =>
+        {
+            var request = NextSync.Current; restore.Text = request is null ? Strings.Device.MenuRestore : string.Format(Strings.Device.MenuCancelRestore, request.AccountName);
+            try
+            {
+                string path = InitialSetup.Ensure(new PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log);
+                var store = new PiloSync.Core.AccountStore(path); var accounts = store.Data.Users.ToArray();
+                restore.Enabled = HasUsers(accounts.Length);
+                restore.ToolTipText = accounts.Length == 0 ? Strings.Tray.FirstSyncRequired : accounts.Length == 1 ? store.GetBackupFolder(accounts[0]) : path;
+            }
+            catch (Exception ex) { Log(ex.ToString()); restore.Enabled = false; }
+        };
         restore.Click += (_, _) =>
         {
             if (NextSync.Current is not null) { NextSync.Cancel(); refreshStatus(); Notify("PiloSync", Strings.Device.RestoreCancelled); return; }

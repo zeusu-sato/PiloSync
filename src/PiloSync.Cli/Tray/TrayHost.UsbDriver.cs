@@ -131,7 +131,7 @@ public static partial class TrayHost
                 DriverState.Finish(result == UsbDriverResult.Installed);
                 Update();
                 if (result == UsbDriverResult.Installed) Notify(Strings.Tray.UsbTitle, Strings.Tray.UsbSuccess);
-                else if (result == UsbDriverResult.Cancelled) Notify(Strings.Tray.UsbTitle, Strings.Tray.UsbCancelled);
+                else if (result == UsbDriverResult.Cancelled) Notify(Strings.Tray.UsbTitle, Strings.Setup.UsbCancelled);
                 else if (result is UsbDriverResult.DownloadFailed or UsbDriverResult.InstallFailed)
                 {
                     Notify(Strings.Tray.UsbTitle, result == UsbDriverResult.DownloadFailed ? Strings.Tray.UsbDownloadFailed : Strings.Tray.UsbInstallFailed);

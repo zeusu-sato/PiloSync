@@ -89,8 +89,8 @@ jobs:
                 $value = $texts[$k]
                 # Keep positions intact while excluding the public repository identifier.
                 if ($item.Public) {
-                  if ($collect) { $value = $value.Replace(('ze' + 'usu-sato/PiloSync/'), (' ' * 20)).Replace(('ze' + 'usu-sato/PiloSync.git'), (' ' * 23)).Replace(('ze' + 'usu-sato/PiloSync#'), (' ' * 20)) }
-                  else { $value = $value.Replace(('ze' + 'usu-sato/PiloSync/'), '').Replace(('ze' + 'usu-sato/PiloSync.git'), '').Replace(('ze' + 'usu-sato/PiloSync#'), '') }
+                  if ($collect) { $value = $value.Replace('zeusu-sato/PiloSync/', (' ' * 20)).Replace('zeusu-sato/PiloSync.git', (' ' * 23)).Replace('zeusu-sato/PiloSync#', (' ' * 20)) }
+                  else { $value = $value.Replace('zeusu-sato/PiloSync/', '').Replace('zeusu-sato/PiloSync.git', '').Replace('zeusu-sato/PiloSync#', '') }
                 }
                 $start = 0
                 while ($start -lt $value.Length -and ($at = $value.IndexOf($item.Value, $start, [StringComparison]::OrdinalIgnoreCase)) -ge 0) {

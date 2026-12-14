@@ -9,6 +9,7 @@ public interface IStartupEnvironment
     string Executable { get; }
     bool StockRunning { get; }
     bool StockInstalled { get; }
+    bool StateExists { get; }
     List<StartupItem>? Load();
     void Save(List<StartupItem> items);
     void DeleteState();
@@ -22,7 +23,14 @@ public interface IStartupEnvironment
 public static class StartupCommand
 {
     public static bool IsOwn(string source) => source is "PalmSync" or "PiloSync";
-    public static bool CanSwitchBack(IStartupEnvironment env) => env.Load() is not null || env.StockInstalled || env.Discover().Any(item => !IsOwn(item.Source)) || env.ProtectedItems().Any();
+    public static bool CanSwitchBack(IStartupEnvironment env)
+    {
+        try { if (env.Load()?.Any(item => !IsOwn(item.Source)) == true) return true; }
+        catch { try { if (env.StateExists) return true; } catch { } }
+        try { if (env.StockInstalled) return true; } catch { }
+        try { if (env.Discover().Any(item => !IsOwn(item.Source))) return true; } catch { }
+        try { return env.ProtectedItems().Any(); } catch { return false; }
+    }
     static void WithSettingsLock(Action action)
     {
         using var gate = new Mutex(false, @"Local\PiloSync.StartupSettings");
@@ -104,6 +112,7 @@ public sealed class StartupEnvironment : IStartupEnvironment
     public string Executable => File.Exists(LauncherExecutable) ? LauncherExecutable : CurrentExecutable;
     public bool StockRunning { get { var ps = Process.GetProcessesByName("HotSync"); foreach (var p in ps) p.Dispose(); return ps.Length > 0; } }
     public bool StockInstalled { get { using var root = User(); using var key = root.OpenSubKey(@"Software\U.S. Robotics\Pilot Desktop\HotSync Manager"); return key is not null; } }
+    public bool StateExists => File.Exists(StatePath);
     public List<StartupItem>? Load() => File.Exists(StatePath) ? JsonSerializer.Deserialize<List<StartupItem>>(File.ReadAllText(StatePath)) ?? throw new InvalidDataException(Strings.Tray.StartupStateEmpty) : null;
     public void Save(List<StartupItem> items) { Directory.CreateDirectory(Folder); File.WriteAllText(StatePath + ".tmp", JsonSerializer.Serialize(items, new JsonSerializerOptions { WriteIndented = true })); File.Move(StatePath + ".tmp", StatePath, false); }
     public void DeleteState() => File.Delete(StatePath);

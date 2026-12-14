@@ -15,7 +15,9 @@ public class StartupTests
         public string? StartupFolder;
         public List<StartupItem> Discovered = [new("Run", "HotSync", "HotSync.exe"), new("Link", "a.lnk", "backup")];
         public List<ProtectedStartup> Protected = [new("HKLM Run HotSync", false)];
-        public List<StartupItem>? Load() => State;
+        public bool Corrupt;
+        public bool StateExists => State is not null || Corrupt;
+        public List<StartupItem>? Load() => Corrupt ? throw new InvalidDataException() : State;
         public void Save(List<StartupItem> items) { State = items; Writes++; }
         public void DeleteState() { State = null; Writes++; }
         public IEnumerable<StartupItem> Discover() => StartupFolder is null ? Discovered : StartupEnvironment.Links(StartupFolder).Select(path => new StartupItem("ApprovedFolder", Path.GetFileName(path), ""));
@@ -29,11 +31,16 @@ public class StartupTests
     {
         var env = new Fake { Discovered = [new("PiloSync", "PiloSync", "")], Protected = [] };
         Assert.False(StartupCommand.CanSwitchBack(env));
-        env.State = []; Assert.True(StartupCommand.CanSwitchBack(env)); env.State = null;
+        env.State = []; Assert.False(StartupCommand.CanSwitchBack(env));
+        env.State = [new("Run", "HotSync", "")]; Assert.True(StartupCommand.CanSwitchBack(env)); env.State = null;
+        env.Corrupt = true; Assert.True(StartupCommand.CanSwitchBack(env)); env.Corrupt = false;
+        StartupCommand.Install(env, TextWriter.Null); Assert.False(StartupCommand.CanSwitchBack(env));
         env.StockInstalled = true; Assert.True(StartupCommand.CanSwitchBack(env)); env.StockInstalled = false;
         env.Discovered.Add(new("Run", "HotSync", "")); Assert.True(StartupCommand.CanSwitchBack(env)); env.Discovered.Clear();
         env.Protected.Add(new("HotSync", true)); Assert.True(StartupCommand.CanSwitchBack(env));
     }
+    [Theory] [InlineData(0, false)] [InlineData(1, true)] [InlineData(2, true)]
+    public void MenuRequiresUsers(int count, bool expected) => Assert.Equal(expected, TrayHost.HasUsers(count));
     [Fact] public void MenuRestorePreservesDisabledApprovalBytes()
     {
         byte[] bytes = [3, 0, 0, 0, 7, 6, 5, 4, 3, 2, 1, 0];

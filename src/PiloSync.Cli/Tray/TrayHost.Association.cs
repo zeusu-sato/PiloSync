@@ -32,7 +32,7 @@ public static partial class TrayHost
                 if (!File.Exists(executable)) throw new FileNotFoundException(Strings.Tray.ExeNotFound, executable);
                 using var root = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Classes", true) ?? throw new InvalidOperationException(Strings.Tray.RegistryOpenFailed);
                 new PalmFileRegistration(root).Register(executable); PalmFileRegistration.NotifyChanged();
-                Notify("PiloSync", Strings.Tray.AssocRegistered);
+                MessageBox.Show(Strings.Tray.AssocRegistered, "PiloSync", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex) { Log(ex.ToString()); Notify(Strings.Tray.AssocRegisterFailed, ex.Message); }
         };

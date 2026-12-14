@@ -171,7 +171,13 @@ public static partial class TrayHost
             void Open(string path) { try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch (Exception ex) { Log(ex.ToString()); Notify(Strings.Tray.CantOpen, ex.Message); } }
             AddDeviceActions(menu, () => paused, Refresh);
             AddUsbDriverActions(menu, trayIcon, Open);
-            menu.Items.Insert(1, new ToolStripMenuItem(Strings.Tray.MenuInstall, null, (_, _) => SelectInstall([])));
+            var deviceInstall = new ToolStripMenuItem(Strings.Tray.MenuInstall, null, (_, _) => SelectInstall([]));
+            menu.Items.Insert(1, deviceInstall);
+            menu.Opening += (_, _) =>
+            {
+                try { var store = new PiloSync.Core.AccountStore(InitialSetup.Ensure(new PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log)); deviceInstall.Enabled = HasUsers(store.Data.Users.Count); deviceInstall.ToolTipText = deviceInstall.Enabled ? "" : Strings.Tray.FirstSyncRequired; }
+                catch (Exception ex) { Log(ex.ToString()); deviceInstall.Enabled = false; }
+            };
             var schedule = new ToolStripMenuItem(Strings.Tray.MenuSchedule, null, (_, _) => SelectSchedule());
             menu.Items.Insert(2, schedule);
             string? launcherVersion = Environment.GetEnvironmentVariable("PILOSYNC_LAUNCHER_VERSION");

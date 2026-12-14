@@ -15,10 +15,20 @@ public static partial class TrayHost
             string dataPath = InitialSetup.Ensure(new PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log);
             string[] accounts = !string.IsNullOrWhiteSpace(dataPath) && File.Exists(Path.Combine(dataPath, "users.dat"))
                 ? new AccountStore(dataPath).Data.Users.Select(u => u.Name).ToArray() : [];
+            var form = CreateScheduleForm(path, accounts, () => Notify(Strings.Schedule.Title, Strings.Schedule.Saved));
+            scheduleForm = form;
+            form.FormClosed += (_, _) => scheduleForm = null;
+            form.Show();
+        }
+        catch (Exception ex) { Log(ex.ToString()); Notify(Strings.Schedule.Title, ex.Message); }
+    }
+
+    public static Form CreateScheduleForm(string path, string[] accounts, Action notifySaved)
+    {
             var settings = HotSyncSchedule.LoadSettings(path);
             if (settings.Legacy) settings = HotSyncSchedule.Update(path, current => current.MigrateLegacy(accounts));
             DayOfWeek[] days = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
-            var form = new Form { Text = Strings.Schedule.Title, ClientSize = new(610, 260), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen };
+            var form = new ScheduleForm { Text = Strings.Schedule.Title, ClientSize = new(610, 260), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen };
             var userLabel = new Label { Text = Strings.Schedule.Users, Location = new(12, 12), AutoSize = true };
             var users = new CheckedListBox { Enabled = accounts.Length > 0, Location = new(12, 36), Size = new(180, 170), CheckOnClick = true };
             var grid = new DataGridView { Location = new(202, 36), Size = new(396, 170), AllowUserToAddRows = false, AllowUserToDeleteRows = false, AllowUserToResizeColumns = false, AllowUserToResizeRows = false, RowHeadersVisible = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, ScrollBars = ScrollBars.Vertical, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill };
@@ -28,10 +38,16 @@ public static partial class TrayHost
             var picker = new DateTimePicker { Location = new(202, 220), Size = new(96, 27), Format = DateTimePickerFormat.Custom, CustomFormat = "H:mm", ShowUpDown = true, Value = DateTime.Today };
             var add = new Button { Text = Strings.Schedule.Add, Location = new(308, 218), Size = new(60, 30) };
             var remove = new Button { Text = Strings.Tray.Delete, Location = new(378, 218), Size = new(60, 30), Enabled = false };
-            var close = new Button { Text = Strings.Schedule.Close, Location = new(518, 218), Size = new(80, 30), DialogResult = DialogResult.Cancel };
-            var tip = new ToolTip(); tip.SetToolTip(userLabel, Strings.Schedule.UsersTip); tip.SetToolTip(users, accounts.Length == 0 ? Strings.Schedule.EmptyUsersTip : Strings.Schedule.UsersTip);
-            bool changed = false; bool refreshing = false; bool tipped = false; bool emptyTipped = false; int hoverIndex = -1;
+            var close = new Button { Text = Strings.Schedule.Close, Location = new(518, 218), Size = new(80, 30) };
+            var tip = new ToolTip(); tip.SetToolTip(userLabel, Strings.Schedule.UsersTip); tip.SetToolTip(users, Strings.Schedule.UsersTip);
+            bool changed = false; bool refreshing = false; bool tipped = false; int hoverIndex = -1;
             form.Controls.AddRange([userLabel, users, grid, picker, add, remove, close]); form.AcceptButton = add; form.CancelButton = close;
+            close.Click += (_, _) => form.Close();
+            if (accounts.Length == 0)
+            {
+                var empty = new Label { Text = Strings.Schedule.EmptyUsers, ForeColor = System.Drawing.SystemColors.GrayText, BackColor = users.BackColor, Location = new(15, 39), Size = new(174, 50) };
+                form.Controls.Add(empty); empty.BringToFront();
+            }
             int? SelectedMinutes() => grid.SelectedRows.Count > 0 ? (int?)grid.SelectedRows[0].Tag : null;
             void Reload(ScheduleSettings value, int? selected = null)
             {
@@ -134,22 +150,26 @@ public static partial class TrayHost
             remove.Click += (_, _) => { int? selected = SelectedMinutes(); if (selected is int minutes) Save(current => current with { Times = current.Times.Where(t => t.Minutes != minutes).ToArray() }, null); };
             form.MouseMove += (_, e) =>
             {
-                bool overEmpty = !users.Enabled && users.Bounds.Contains(e.Location);
-                if (overEmpty != emptyTipped)
-                {
-                    emptyTipped = overEmpty;
-                    if (overEmpty) tip.Show(Strings.Schedule.EmptyUsersTip, form, e.X, e.Y + 20); else tip.Hide(form);
-                }
                 bool over = !add.Enabled && add.Bounds.Contains(e.Location);
                 if (over == tipped) return;
                 tipped = over;
                 if (over) tip.Show(Strings.Schedule.MaxTip, form, add.Right, add.Bottom); else tip.Hide(form);
             };
-            scheduleForm = form;
-            form.FormClosed += (_, _) => { scheduleForm = null; tip.Dispose(); form.Dispose(); if (changed) Notify(Strings.Schedule.Title, Strings.Schedule.Saved); };
-            form.Show(); Reload(settings);
+            form.FormClosed += (_, _) => { tip.Dispose(); if (changed) notifySaved(); };
+            Reload(settings);
+            return form;
+    }
+
+    private sealed class ScheduleForm : Form
+    {
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape && CancelButton is not null)
+            {
+                CancelButton.PerformClick();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
         }
-        catch (Exception ex) { Log(ex.ToString()); Notify(Strings.Schedule.Title, ex.Message); }
     }
 }
-

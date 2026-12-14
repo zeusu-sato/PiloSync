@@ -21,6 +21,7 @@ public static partial class TrayHost
         try { lock (LogGate) { Directory.CreateDirectory(AppFolder.Current); File.WriteAllText(BackupStamp, DateTimeOffset.Now.ToString("O")); } }
         catch (Exception ex) { Log(ex.ToString()); }
     }
+    public static bool HasUsers(int count) => count > 0;
     private static void AddExtraActions(ContextMenuStrip menu, NotifyIcon tray, ToolStripItem schedule, ToolStripItem pause, Func<bool> paused, Action exit)
     {
         var status = new ToolStripMenuItem { Enabled = false };
@@ -34,10 +35,18 @@ public static partial class TrayHost
             try { string path = isBackup ? store.GetBackupFolder(account) : store.GetInstallFolder(account); Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
             catch (Exception ex) { Log(ex.ToString()); Notify(Strings.Tray.CantOpen, ex.Message); }
         }
-        void Populate(ToolStripMenuItem item, AccountStore store, PalmAccount[] accounts, bool isBackup)
+        void Populate(ToolStripMenuItem item, AccountStore store, PalmAccount[] accounts, bool isBackup, string storeRoot)
         {
             item.DropDownItems.Clear();
-            if (accounts.Length > 1) foreach (var account in accounts) item.DropDownItems.Add(account.Name, null, (_, _) => OpenFolder(store, account, isBackup));
+            item.Enabled = HasUsers(accounts.Length);
+            string Folder(PalmAccount account) => isBackup ? store.GetBackupFolder(account) : store.GetInstallFolder(account);
+            item.ToolTipText = accounts.Length == 0 ? Strings.Tray.FirstSyncRequired + Environment.NewLine + storeRoot : accounts.Length == 1 ? Folder(accounts[0]) : "";
+            if (accounts.Length > 1) foreach (var account in accounts)
+            {
+                var child = new ToolStripMenuItem(account.Name, null, (_, _) => OpenFolder(store, account, isBackup)) { ToolTipText = Folder(account) };
+                item.DropDownItems.Add(child);
+            }
+            item.DropDown.ShowItemToolTips = true;
         }
         void OpenSingle(bool isBackup)
         {
@@ -46,8 +55,7 @@ public static partial class TrayHost
                 string path = InitialSetup.Ensure(new PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log);
                 var store = new AccountStore(path);
                 var accounts = store.Data.Users.ToArray();
-                if (accounts.Length == 0) { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); Notify("PiloSync", Strings.Tray.FirstSyncFolders); }
-                else if (accounts.Length == 1) OpenFolder(store, accounts[0], isBackup);
+                if (accounts.Length == 1) OpenFolder(store, accounts[0], isBackup);
             }
             catch (Exception ex) { Log(ex.ToString()); Notify(Strings.Tray.CantOpen, ex.Message); }
         }
@@ -60,8 +68,9 @@ public static partial class TrayHost
             try
             {
                 if (File.Exists(BackupStamp) && DateTimeOffset.TryParse(File.ReadAllText(BackupStamp), out var date)) status.ToolTipText = string.Format(Strings.Tray.LastBackup, date.LocalDateTime.ToString("g"));
-                var store = new AccountStore(InitialSetup.Ensure(new PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log));
-                var accounts = store.Data.Users.ToArray(); Populate(install, store, accounts, false); Populate(backup, store, accounts, true);
+                string path = InitialSetup.Ensure(new PalmRegistry(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log);
+                var store = new AccountStore(path);
+                var accounts = store.Data.Users.ToArray(); Populate(install, store, accounts, false, path); Populate(backup, store, accounts, true, path);
             }
             catch (Exception ex) { Log(ex.ToString()); install.DropDownItems.Clear(); backup.DropDownItems.Clear(); }
         };
@@ -70,7 +79,7 @@ public static partial class TrayHost
         var separator = new ToolStripSeparator();
         menu.Items.Insert(menu.Items.IndexOf(pause), separator);
         menu.Items.Insert(menu.Items.IndexOf(pause), restore);
-        menu.Opening += (_, _) => { try { restore.Visible = separator.Visible = StartupCommand.CanSwitchBack(new StartupEnvironment()); } catch (Exception ex) { Log(ex.ToString()); restore.Visible = separator.Visible = true; } };
+        menu.Opening += (_, _) => { try { restore.Visible = separator.Visible = StartupCommand.CanSwitchBack(new StartupEnvironment()); } catch (Exception ex) { Log(ex.ToString()); restore.Visible = separator.Visible = false; } };
         restore.Click += (_, _) =>
         {
             if (MessageBox.Show(Strings.Tray.SwitchBackConfirm, Strings.Tray.SwitchBack, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;

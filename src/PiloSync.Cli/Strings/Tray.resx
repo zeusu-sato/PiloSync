@@ -68,9 +68,8 @@
   <data name="MemoryConfirm" xml:space="preserve"><value>Turning off memory integrity may reduce security. Restart Windows after turning it off. Serial connections are unaffected.</value></data>
   <data name="MemoryOpen" xml:space="preserve"><value>Open settings</value></data>
   <data name="MemoryCancel" xml:space="preserve"><value>Cancel</value></data>
-  <data name="FirstSyncFolders" xml:space="preserve"><value>Each user's Install and Backup folders are created here at the first HotSync.</value></data>
+  <data name="FirstSyncRequired" xml:space="preserve"><value>Available after the first HotSync</value></data>
   <data name="SwitchBackDone" xml:space="preserve"><value>Switched back to HotSync Manager. It starts at your next sign-in. PiloSync will now exit.</value></data>
-  <data name="UsbCancelled" xml:space="preserve"><value>USB driver installation was cancelled.</value></data>
   <data name="MenuSendToRemove" xml:space="preserve"><value>Remove from Send To Menu</value></data>
   <data name="SendToAdded" xml:space="preserve"><value>Added to the Send to menu.</value></data>
   <data name="SendToRemoved" xml:space="preserve"><value>Removed from the Send to menu.</value></data>

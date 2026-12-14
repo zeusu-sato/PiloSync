@@ -12,7 +12,7 @@
   <data name="MaxTip" xml:space="preserve"><value>Up to 8 per day</value></data>
   <data name="Users" xml:space="preserve"><value>Users</value></data>
   <data name="UsersTip" xml:space="preserve"><value>Checked users' handhelds HotSync automatically at these times, starting from their next HotSync. Leave the handheld in its cradle.</value></data>
-  <data name="EmptyUsersTip" xml:space="preserve"><value>Users appear here after the first HotSync.</value></data>
+  <data name="EmptyUsers" xml:space="preserve"><value>Shown after the first HotSync</value></data>
   <data name="Close" xml:space="preserve"><value>Close</value></data>
   <data name="Saved" xml:space="preserve"><value>Automatic HotSync times saved.</value></data>
 </root>
