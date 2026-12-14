@@ -35,6 +35,16 @@ jobs:
           dotnet publish src/PiloSync.Cli/PiloSync.Cli.csproj -f net8.0 -p:TargetFrameworks=net8.0 -r osx-arm64 --self-contained true -p:PublishSingleFile=true -c Release -p:PiloSyncTag=$RELEASE_TAG -p:ContinuousIntegrationBuild=true -p:DebugType=none -o artifacts/mac
           file artifacts/mac/pilosync-cli | grep -E 'Mach-O.*arm64'
           ./artifacts/mac/pilosync-cli --version
+      - name: Inspect macOS paths
+        run: |
+          export LC_ALL=C
+          strings -a artifacts/mac/pilosync-cli | grep -oE '/Users/[^[:space:]"'"'"']+' | cut -d/ -f1-7 | sort | uniq -c | sort -rn | head -50 || true
+          for path in "$GITHUB_WORKSPACE" "$HOME/.nuget"; do
+            if grep -aFq -- "$path" artifacts/mac/pilosync-cli; then
+              echo "::error::Forbidden build path found: $path"
+              exit 1
+            fi
+          done
       - name: Check diag timeout
         run: |
           brew install libusb
@@ -135,10 +145,11 @@ jobs:
           if (Get-ChildItem artifacts/unpacked -Directory) { Write-Host ("::error::" + 'Unexpected directory in package'); throw 'Unexpected directory in package' }
           if (Get-ChildItem artifacts/unpacked -Recurse -Filter '*.pdb') { Write-Host ("::error::" + 'PDB in package'); throw 'PDB in package' }
           # Search specific paths: the Microsoft runtime contains D:\a\_work\1\s\src\coreclr\vm\threads.cpp.
+          # The Microsoft macOS runtime also contains paths from its build machines.
           $secretWords = @($env:LEAK_WORDS -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
           if ($secretWords.Count -eq 0) { Write-Host ("::error::" + 'LEAK_WORDS is not set'); throw 'LEAK_WORDS is not set' }
-          $needles = @(('C:\' + 'Users\'), ('/Users/' + 'runner'), ('gh' + 'p_'), ('github_' + 'pat_'), ('one' + 'drive'), 'runneradmin', ('ze' + 'usu'), "D:\a\$env:REPOSITORY_NAME")
-          $paths = @(@{ Value = $env:GITHUB_WORKSPACE; Label = 'GITHUB_WORKSPACE' }, @{ Value = $env:USERPROFILE; Label = 'USERPROFILE' }, @{ Value = $env:MAC_WORKSPACE; Label = 'MAC_WORKSPACE' }, @{ Value = $env:MAC_HOME; Label = 'MAC_HOME' })
+          $needles = @(('C:\' + 'Users\'), (('/Users/' + 'runner/work/') + $env:REPOSITORY_NAME), ('gh' + 'p_'), ('github_' + 'pat_'), ('one' + 'drive'), 'runneradmin', ('ze' + 'usu'), "D:\a\$env:REPOSITORY_NAME")
+          $paths = @(@{ Value = $env:GITHUB_WORKSPACE; Label = 'GITHUB_WORKSPACE' }, @{ Value = $env:USERPROFILE; Label = 'USERPROFILE' }, @{ Value = $env:MAC_WORKSPACE; Label = 'MAC_WORKSPACE' }, @{ Value = ($env:MAC_HOME + '/.nuget'); Label = 'MAC_NUGET' })
           $setupName = "PiloSync-Setup-$env:RELEASE_TAG.exe"
           $files = @('artifacts/package/PiloSync.exe', 'artifacts/package/pilosync-cli.exe', 'artifacts/unpacked/PiloSync.exe', 'artifacts/unpacked/pilosync-cli.exe', "artifacts/$setupName", "artifacts/PiloSync-$env:RELEASE_TAG-osx-arm64.tar.gz", 'artifacts/mac-unpacked/pilosync-cli')
           function Fail([string]$message) { Write-Host ("::error::" + $message); throw $message }

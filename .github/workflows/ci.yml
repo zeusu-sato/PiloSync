@@ -26,6 +26,16 @@ jobs:
         run: test "$(uname -m)" = arm64
       - name: Publish
         run: dotnet publish src/PiloSync.Cli/PiloSync.Cli.csproj -f net8.0 -p:TargetFrameworks=net8.0 -r osx-arm64 --self-contained true -p:PublishSingleFile=true -c Release -o artifacts/mac
+      - name: Inspect macOS paths
+        run: |
+          export LC_ALL=C
+          strings -a artifacts/mac/pilosync-cli | grep -oE '/Users/[^[:space:]"'"'"']+' | cut -d/ -f1-7 | sort | uniq -c | sort -rn | head -50 || true
+          for path in "$GITHUB_WORKSPACE" "$HOME/.nuget"; do
+            if grep -aFq -- "$path" artifacts/mac/pilosync-cli; then
+              echo "::error::Forbidden build path found: $path"
+              exit 1
+            fi
+          done
       - name: Check executable
         run: |
           file artifacts/mac/pilosync-cli
